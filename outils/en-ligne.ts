@@ -2,8 +2,10 @@
 // Les données ne passent jamais par GitHub : elles vont du Mac à Vercel, c'est tout.
 //   node outils/en-ligne.ts          prépare donnees/en-ligne/ puis l'envoie en production
 //   node outils/en-ligne.ts --essai  prépare seulement, sans rien envoyer
+//   node outils/en-ligne.ts --si-change  n'envoie que si la page ou les données ont changé depuis le dernier envoi
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { charger } from "../galerie/charger.ts";
@@ -13,9 +15,10 @@ const PROJET = "insta-perso";
 const ICI = dirname(fileURLToPath(import.meta.url)), GALERIE = join(ICI, "../galerie");
 const DOSSIER = join(DONNEES, "en-ligne"); // dans donnees/ : ignoré par git, hors d'iCloud
 
-// Repart de zéro, sauf .vercel (le lien vers le projet Vercel).
+// Repart de zéro, sauf .vercel (le lien vers le projet Vercel) et .empreinte (ce qui a été envoyé la dernière fois).
+const GARDES = new Set([".vercel", ".empreinte"]);
 mkdirSync(DOSSIER, { recursive: true });
-for (const f of readdirSync(DOSSIER)) if (f !== ".vercel") rmSync(join(DOSSIER, f), { recursive: true, force: true });
+for (const f of readdirSync(DOSSIER)) if (!GARDES.has(f)) rmSync(join(DOSSIER, f), { recursive: true, force: true });
 const ecrire = (chemin: string, contenu: string) => { mkdirSync(dirname(join(DOSSIER, chemin)), { recursive: true }); writeFileSync(join(DOSSIER, chemin), contenu); };
 
 // La page, telle qu'en local.
@@ -56,5 +59,18 @@ ecrire("package.json", JSON.stringify({ name: PROJET, private: true, type: "modu
 console.log(`Prêt : ${posts.size} posts, ${g.bibliotheque().sujets.length} sujets → ${DOSSIER}`);
 if (process.argv.includes("--essai")) process.exit(0);
 
+// L'empreinte de tout ce qui part : mêmes fichiers, même contenu = rien à envoyer.
+const h = createHash("sha256");
+for (const f of (readdirSync(DOSSIER, { recursive: true, encoding: "utf8" }) as string[]).filter((f) => !GARDES.has(f.split("/")[0]!)).sort()) {
+  if (statSync(join(DOSSIER, f)).isFile()) h.update(f).update(readFileSync(join(DOSSIER, f)));
+}
+const empreinte = h.digest("hex"), fichierEmpreinte = join(DOSSIER, ".empreinte");
+if (process.argv.includes("--si-change") && existsSync(fichierEmpreinte) && readFileSync(fichierEmpreinte, "utf8") === empreinte) {
+  console.log("Rien de changé depuis le dernier envoi : rien n'est envoyé.");
+  process.exit(0);
+}
+
 if (!existsSync(join(DOSSIER, ".vercel"))) execFileSync("vercel", ["link", "--yes", "--project", PROJET], { cwd: DOSSIER, stdio: "inherit" });
 execFileSync("vercel", ["deploy", "--prod", "--yes"], { cwd: DOSSIER, stdio: "inherit" });
+writeFileSync(fichierEmpreinte, empreinte);
+console.log("En ligne : https://insta-perso.vercel.app");

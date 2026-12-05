@@ -1,7 +1,7 @@
 // La Galerie : http://localhost:4777. Visible depuis ce Mac seulement, jamais gardée en cache.
 // Aussi : /maquettes (les 6 propositions) et /essai (le suivi de l'essai de 200 posts).
 import { createServer } from "node:http";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DONNEES, lire } from "../outils/lots.ts";
@@ -11,8 +11,18 @@ import { charger } from "./charger.ts";
 const PORT = 4777;
 const ICI = dirname(fileURLToPath(import.meta.url));
 const APERCU = join(ICI, "../outils/apercu");
-const { posts, g } = charger();
-const bib = JSON.stringify(g.bibliotheque());
+// Les données se relisent seules quand elles changent (arrivée automatique) : vérifié au plus toutes les 5 secondes.
+const SOURCES = ["posts.json", "classement/sonnet.jsonl", ...["noms", "sujets", "recettes", "sport"].map((n) => `regroupement/${n}.json`)].map((f) => join(DONNEES, f));
+const dates = () => SOURCES.map((f) => { try { return statSync(f).mtimeMs; } catch { return 0; } }).join(",");
+let { posts, g } = charger(), bib = JSON.stringify(g.bibliotheque()), vues = dates(), regardeA = Date.now();
+function aJour() {
+  if (Date.now() - regardeA < 5000) return;
+  regardeA = Date.now();
+  const d = dates();
+  if (d === vues) return;
+  try { ({ posts, g } = charger()); bib = JSON.stringify(g.bibliotheque()); vues = d; console.log("Données relues."); }
+  catch (e) { console.error(`Données pas relues (${(e as Error).message}) : nouvel essai dans 5 s.`); }
+}
 
 /** Les lots déjà classés de l'essai. Un lot en cours d'écriture est ignoré jusqu'à la lecture suivante. */
 function essai() {
@@ -36,6 +46,7 @@ createServer((requete, reponse) => {
   // Refuse une page web extérieure qui se ferait passer pour localhost.
   if (requete.headers.host !== `localhost:${PORT}` && requete.headers.host !== `127.0.0.1:${PORT}`) return void reponse.writeHead(403).end();
   if (requete.method !== "GET" && requete.method !== "HEAD") return void reponse.writeHead(405).end();
+  aJour();
   const envoyer = (type: string, corps: string | Buffer, cadres = "'none'", photos = "") => reponse.writeHead(200, {
     "Content-Type": `${type}; charset=utf-8`,
     "Cache-Control": "no-store",

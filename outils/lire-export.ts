@@ -214,6 +214,33 @@ export function ouvrirExport(chemin: string): { chemin: string; html: string }[]
   return noms.map((n) => ({ chemin: n, html: execFileSync("unzip", ["-p", chemin, n], options) }));
 }
 
+/**
+ * Ajoute un nouvel export à ce qu'on a déjà, sans doublon. Un export programmé peut ne couvrir que les derniers jours :
+ * rien n'est retiré. Un post déjà connu garde ce qu'on savait, et gagne ce que le nouvel export apporte
+ * (un enregistrement de plus, une collection, un texte qui manquait). Les posts connus gardent leur place
+ * (relire le même export ne change rien) ; les nouveaux passent devant, les plus récents d'abord. La Galerie trie elle-même par date.
+ */
+export function fusionner(anciens: Post[], nouveaux: Post[]): { posts: Post[]; ajoutes: string[] } {
+  const tous = new Map(anciens.map((p) => [p.code, p]));
+  const ajoutes: string[] = [];
+  const tot = (a: string | null, b: string | null) => (a && b ? (a < b ? a : b) : a ?? b);
+  for (const n of nouveaux) {
+    const a = tous.get(n.code);
+    if (!a) { tous.set(n.code, n); ajoutes.push(n.code); continue; }
+    tous.set(n.code, {
+      ...a,
+      auteur: a.auteur ?? n.auteur, nomAuteur: a.nomAuteur ?? n.nomAuteur, texte: a.texte ?? n.texte,
+      hashtags: a.hashtags.length ? a.hashtags : n.hashtags,
+      aime: a.aime || n.aime, enregistre: a.enregistre || n.enregistre,
+      aimeLe: tot(a.aimeLe, n.aimeLe), enregistreLe: tot(a.enregistreLe, n.enregistreLe),
+      collections: [...new Set([...a.collections, ...n.collections])],
+    });
+  }
+  const date = (p: Post) => p.enregistreLe ?? p.aimeLe ?? "";
+  const neufs = ajoutes.map((c) => tous.get(c)!).sort((x, y) => date(y).localeCompare(date(x)));
+  return { posts: [...neufs, ...anciens.map((p) => tous.get(p.code)!)], ajoutes };
+}
+
 function principal(chemin: string | undefined): void {
   if (!chemin) {
     console.error("Usage : npm run lire -- <export.zip ou dossier>");

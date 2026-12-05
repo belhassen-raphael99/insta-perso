@@ -139,6 +139,9 @@ ${sujets.map((s, i) => `${i}. ${s.nom} : ${s.ligne}`).join("\n")}`;
   }
 }
 
+/** Les mêmes posts, dans n'importe quel ordre. Rien de connu = pas les mêmes. */
+export const memesCodes = (a: string[] | undefined, b: string[]) => !!a && a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
+
 /** Les posts de chaque sujet, du plus ancien au plus récent. Un sujet vu chez un seul compte n'est pas un regroupement. */
 export function groupes(sujets: Sujet[], rangements: Rangement[], posts: Map<string, Post>) {
   return sujets.map((sujet) => ({
@@ -183,8 +186,9 @@ async function expliquer(modele: string, limite: number) {
   const posts = lirePosts();
   const tous = groupes(lire<Sujet[]>("regroupement/liste.json"), lignes<Rangement>("regroupement/rangement.jsonl"), posts);
   const faits = new Map(lignes<{ id: string; codes: string[] } & Explication>("regroupement/explications.jsonl").map((e) => [e.id, e]));
-  const reste = tous.filter((g) => !faits.has(g.sujet.id)).slice(0, limite);
-  console.log(`${tous.length} sujets, ${faits.size} déjà expliqués, ${reste.length} à faire.`);
+  // Un sujet qui a reçu un nouveau post (arrivée automatique) est réexpliqué avec tous ses posts.
+  const reste = tous.filter((g) => !memesCodes(faits.get(g.sujet.id)?.codes, g.posts.map((p) => p.code))).slice(0, limite);
+  console.log(`${tous.length} sujets, ${faits.size} déjà expliqués, ${reste.length} à faire (nouveaux posts compris).`);
   const rates = await enParallele(reste, async ({ sujet, posts: p }) => {
     const message = JSON.stringify({ sujet: sujet.nom, posts: p.map((x, n) => ({ n, compte: x.auteur, date: quand(x), legende: x.texte })) });
     let r = await demander<Explication>(modele, EXPLIQUER, message, FORME_EXPLICATION), souci = defaut(r.donnees, p);
@@ -208,8 +212,9 @@ type Faute = { citation: string; pourquoi: string };
 async function verifier(modele: string, limite: number) {
   const posts = lirePosts(), nomDe = new Map(lire<Sujet[]>("regroupement/liste.json").map((s) => [s.id, s.nom]));
   const pages = new Map(lignes<{ id: string; codes: string[] } & Explication>("regroupement/explications.jsonl").map((e) => [e.id, e]));
-  const faits = new Set(lignes<{ id: string }>("regroupement/controle.jsonl").map((c) => c.id));
-  const reste = [...pages.values()].filter((e) => !faits.has(e.id)).slice(0, limite);
+  // Contrôlée = le dernier contrôle de cette page portait sur les mêmes posts. Réexpliquée avec un nouveau post : à recontrôler.
+  const faits = new Map(lignes<{ id: string; codes?: string[] }>("regroupement/controle.jsonl").map((c) => [c.id, c.codes]));
+  const reste = [...pages.values()].filter((e) => !memesCodes(faits.get(e.id), e.codes)).slice(0, limite);
   console.log(`${pages.size} pages, ${reste.length} à contrôler.`);
   const rates = await enParallele(reste, async (page) => {
     const p = page.codes.map((c) => posts.get(c)!), legendes = p.map((x, n) => ({ n, compte: x.auteur, date: quand(x), legende: x.texte }));
@@ -223,7 +228,7 @@ async function verifier(modele: string, limite: number) {
       apres = await controler(r.donnees);
       ajouter("explications.jsonl", [{ id: page.id, codes: page.codes, ...r.donnees }]);
     }
-    ajouter("controle.jsonl", [{ id: page.id, avant, apres }]);
+    ajouter("controle.jsonl", [{ id: page.id, codes: page.codes, avant, apres }]);
     console.log(`${page.id} : ${avant.length} faute(s)${avant.length ? `, ${apres.length} après correction` : ""}`);
   });
   if (rates) process.exitCode = 1;

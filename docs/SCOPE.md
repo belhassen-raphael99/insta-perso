@@ -19,10 +19,9 @@
 - Le son des Reels.
 - (La mise en ligne était hors périmètre : Raphael l'a demandée le 05/12/2026, voir DATA-MAP.md.)
 
-**À trancher : l'arrivée des nouveaux posts** (demandée le 02/12, rien de construit)
-- Bouton « Enregistrer » : aucune API officielle trouvée.
-- Petit export officiel régulier (likes + enregistrements) que le Mac lit seul : légendes complètes, rien en ligne. Recommandé.
-- Partage en message vers un 2e compte Instagram professionnel à lui : officiel (webhook Meta), mais demande une app Meta publiée et une adresse publique, et ne donne que le lien.
+**Arrivée des nouveaux posts : construite le 05/12/2026** (son go : « Oui, lance »)
+- Choisi : export officiel programmé par Meta vers son Google Drive (likes + enregistrements, HTML, français). Un agent du Mac (`outils/arrivee.ts`, lancé toutes les heures par launchd) lit chaque nouvel export, n'ajoute que les nouveaux posts, ne fait classer que ceux-là, puis remet la Galerie en ligne.
+- Écartés : bouton « Enregistrer » (aucune API officielle) ; partage en message vers un 2e compte professionnel (demande une app Meta publiée et une adresse publique, et ne donne que le lien).
 
 **Accès** : le compte Instagram appartient à Raphael, qui demande l'export lui-même. Aucun autre compte.
 
