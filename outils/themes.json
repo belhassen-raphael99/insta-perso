@@ -1,0 +1,23 @@
+{
+  "code": ["IA pour coder", "Claude Code, skills, agents de code, vibe coding, sites ou applis faits avec l'IA"],
+  "img": ["IA images et vidéos", "générer ou reconnaître des images, vidéos et voix faites par IA"],
+  "auto": ["IA et automatisations", "n8n, Make, agents pour le travail, assistants, outils IA de bureau"],
+  "dev": ["Développement et code", "HTML, CSS, JavaScript, React, Python, projets à coder, cybersécurité"],
+  "des": ["Design de sites", "inspiration web, UI/UX, couleurs, typographie, animations, 3D"],
+  "biz": ["Business et marketing", "vendre, trouver des clients, SEO, réseaux sociaux, startups"],
+  "job": ["Études et emploi", "cours, certificats, examens, CV, entretiens, LinkedIn, recrutement, vie de bureau"],
+  "arg": ["Argent et placements", "épargne, bourse, crypto, immobilier, aides et impôts"],
+  "tech": ["Applis, Mac et gadgets", "applications, astuces Mac et téléphone, matériel"],
+  "jud": ["Judaïsme", "Torah, rabbins, fêtes, prières, Shabbat"],
+  "mem": ["Armée et mémoire", "soldats, unités, équipement, tombés, familles endeuillées"],
+  "actu": ["Israël et actualité", "information, politique, otages, diaspora, antisémitisme"],
+  "cui": ["Cuisine et recettes", "recettes et idées de plats à faire soi-même"],
+  "resto": ["Restos et adresses", "restaurants, cafés, boulangeries, où manger"],
+  "voy": ["Sorties et voyages", "hôtels, nature, expositions, activités à faire"],
+  "fam": ["Bébé, enfants et famille", "grossesse, bébé, jeux, éducation, vie de parent"],
+  "mai": ["Maison, mode et achats", "rangement, déco, bons plans, vêtements, montres"],
+  "sport": ["Sport et santé", "entraînement, course, alimentation saine, bien-être"],
+  "hum": ["Humour et divertissement", "sketchs, mèmes, séries, musique, football"],
+  "insp": ["Couple et inspiration", "citations, état d'esprit, relations, histoires de vie"],
+  "autre": ["Divers", "hors des autres thèmes, ou légende trop vide pour savoir"]
+}

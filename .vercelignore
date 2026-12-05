@@ -1,0 +1,9 @@
+donnees/
+node_modules/
+.next/
+.env*
+!.env.example
+*.db
+*.sqlite
+*.zip
+.DS_Store

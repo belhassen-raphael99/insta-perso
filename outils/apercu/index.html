@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai de classement</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Essai de classement</h1>
+    <p>Page de travail. Le vrai design viendra après.</p>
+  </div>
+  <div class="avance">
+    <p id="compte" role="status">Chargement…</p>
+    <progress id="barre" max="200" value="0" aria-label="Posts classés"></progress>
+  </div>
+</header>
+<div class="corps">
+  <nav aria-label="Thèmes">
+    <label for="recherche">Chercher un mot</label>
+    <input id="recherche" type="search" autocomplete="off">
+    <ul id="themes"></ul>
+  </nav>
+  <main id="liste"></main>
+</div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

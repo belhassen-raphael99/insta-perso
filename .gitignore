@@ -1,0 +1,12 @@
+donnees/
+node_modules/
+.next/
+.env*
+!.env.example
+*.db
+*.sqlite
+*.zip
+.DS_Store
+# Notes et réglages perso de Raphael : restent sur le Mac (dépôt public)
+CLAUDE.md
+.claude/

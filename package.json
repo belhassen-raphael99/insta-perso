@@ -1,0 +1,12 @@
+{
+  "name": "insta-perso",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node galerie/serveur.ts",
+    "lire": "node outils/lire-export.ts",
+    "test": "node --test outils/*.test.ts galerie/*.test.ts"
+  }
+}

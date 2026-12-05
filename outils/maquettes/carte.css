@@ -1,0 +1,48 @@
+/* Maquette 3 : un plan plein écran. La couleur dit où on est, la taille dit combien de posts. */
+:root { --nuit: #141a26; --doux: #5b6474; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/1.5 Seravek, "Gill Sans Nova", system-ui, sans-serif; color: var(--nuit); background: #eef0f4; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; } button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, .bloc strong, .tuile strong, .fil, .zone { font-family: "DIN Alternate", "DIN 2014", "Arial Narrow", sans-serif; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--nuit); outline-offset: -5px; box-shadow: inset 0 0 0 8px #fff; }
+.fil { height: 50px; display: flex; align-items: center; gap: 4px; padding: 0 10px; font-size: 20px; white-space: nowrap; overflow-x: auto; }
+.fil > * { padding: 3px 10px; border-radius: 6px; } .fil a { color: var(--doux); } .fil a:hover { background: #dde1e9; color: var(--nuit); }
+.fil > * + *::before { content: "/"; color: #a6afbd; margin-inline: -8px 12px; }
+.scene { overflow: hidden; padding: 0; min-height: calc(100vh - 50px); } .plan { position: relative; }
+
+.bloc { position: absolute; overflow: hidden; display: flex; flex-direction: column; gap: 3px; padding: clamp(8px, calc(var(--corps) * .42), 22px); background: var(--c); color: var(--e); border: 1.5px solid #eef0f4; }
+.bloc strong { font-size: var(--corps); line-height: 1.04; letter-spacing: -.01em; overflow-wrap: break-word; position: relative; z-index: 1; }
+.bloc > span:not(.points) { font-size: clamp(14px, calc(var(--corps) * .5), 20px); line-height: 1.3; max-width: 34ch; }
+.bloc small { font-size: clamp(13px, calc(var(--corps) * .42), 18px); line-height: 1.2; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; }
+.bloc > small:last-child { margin-top: auto; padding-top: 6px; }
+.points { display: inline-flex; gap: 4px; flex-wrap: wrap; } .points i { width: 9px; height: 9px; border-radius: 50%; background: var(--e); } .points .creux { background: none; border: 1.5px solid var(--e); }
+.bloc svg { position: absolute; right: -7%; bottom: -9%; height: auto; transition: transform .3s cubic-bezier(.2, .8, .3, 1.1); filter: drop-shadow(0 5px 8px rgb(20 26 38 / .34)); }
+.bloc:hover { filter: brightness(1.09); } .bloc:hover svg { transform: translate(-5%, -5%) rotate(8deg); }
+.plein .bloc svg { right: 2%; bottom: 2%; } .muet svg { inset: 0; margin: auto; }
+.zone { position: absolute; display: flex; align-items: center; padding: 0 10px; font-size: 16px; white-space: nowrap; overflow: hidden; }
+.zone:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.reste { position: absolute; left: 12px; right: 12px; font-size: 15px; line-height: 1.3; color: var(--doux); }
+
+.mosaique { display: grid; grid-template-columns: repeat(var(--col), minmax(0, 1fr)); grid-auto-rows: 1fr; background: #eef0f4; gap: 3px; }
+.tuile { display: flex; flex-direction: column; gap: 5px; min-height: 150px; padding: 20px; color: var(--e); background: color-mix(in srgb, var(--c), var(--melange, #fff) var(--t)); }
+.tuile:hover { filter: brightness(1.08); } .tuile strong { font-size: clamp(20px, 2.1vw, 33px); line-height: 1.06; text-wrap: balance; } .tuile small { font-size: 15px; overflow-wrap: anywhere; } .etat { margin-top: auto; font-weight: 700; }
+
+.page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); min-height: calc(100vh - 50px); }
+.couleur { background: var(--c); color: var(--e); padding: clamp(24px, 4vw, 60px); display: flex; flex-direction: column; align-items: flex-start; gap: 15px; position: relative; overflow: hidden; }
+.couleur h1 { font-size: clamp(40px, 5.6vw, 84px); line-height: .98; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; max-width: 100%; }
+.couleur > svg { width: min(62%, 420px); margin: auto -4% -12% auto; filter: drop-shadow(0 10px 14px rgb(20 26 38 / .4)); }
+.recette .couleur { position: sticky; top: 0; align-self: start; min-height: calc(100vh - 50px); max-height: 100vh; overflow-y: auto; }
+.recette .couleur > svg { flex: none; margin: auto 0 0 auto; width: min(58%, 380px); }
+.grand { font-size: clamp(18px, 1.55vw, 23px); line-height: 1.42; max-width: 46ch; } .savoir { border-inline-start: 4px solid currentColor; padding-inline-start: 14px; max-width: 52ch; }
+.essai { background: #fff; color: var(--nuit); padding: 16px 20px; display: grid; gap: 6px; justify-items: start; max-width: 56ch; } .reserve { font-size: 15px; }
+.copier, .lien-post { border: 0; border-radius: 6px; background: var(--nuit); color: #fff; padding: 8px 16px; font-weight: 700; font-size: 16px; } .copier:hover, .lien-post:hover { background: #33405a; } .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.blanc { background: #fff; padding: clamp(24px, 4vw, 60px); } .blanc h2 { font-size: 29px; line-height: 1.1; margin-bottom: 18px; }
+.mot-a-mot { font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; max-width: 66ch; }
+.blanc details { border-top: 2px solid #e4e8ee; } .blanc summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 1px 14px; padding: 13px 0; } .blanc summary::-webkit-details-marker { display: none; }
+.blanc summary strong { font-size: 18px; } .blanc summary:hover strong { text-decoration: underline; text-underline-offset: 3px; } .blanc summary span { grid-column: 1 / -1; font-size: 18px; line-height: 1.42; } .blanc time { color: var(--doux); font-size: 15px; } .blanc em { font-style: normal; color: var(--doux); } .pareil { margin-inline-start: 30px; }
+.dedans { display: grid; gap: 14px; padding: 4px 0 24px; } .dedans .mot-a-mot { font-size: 16px; }
+.apercu { width: min(100%, 400px); } .apercu iframe { width: 100%; height: 560px; border: 0; background: #fff; }
+.voir { display: flex; align-items: center; gap: 10px; border: 2px solid currentColor; background: none; border-radius: 6px; padding: 11px 18px; font-weight: 700; } .voir:hover { background: rgb(255 255 255 / .2); } .lecture { width: 0; border-left: 12px solid currentColor; border-block: 8px solid transparent; }
+
+@media (max-width: 800px) { .page { grid-template-columns: minmax(0, 1fr); } .recette .couleur { position: static; min-height: 0; max-height: none; } .recette .couleur > svg { width: 180px; } .mosaique { min-height: 0 !important; } .tuile { padding: 14px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
