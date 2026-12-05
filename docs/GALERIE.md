@@ -19,3 +19,5 @@ Adresse : http://localhost:4777 (la page de l'essai passe à `/essai`, les maque
 - L'intégration officielle du post ne se charge qu'au clic de Raphael. **Claude ne la teste pas** (aucune navigation automatique sur Instagram).
 
 **En ligne (05/12/2026)** : https://insta-perso.vercel.app, ouverte à tous, non indexée. `node outils/en-ligne.ts` prépare `donnees/en-ligne/` (page, fonction `api/galerie.js`, instantané des données) et l'envoie en production. Les mêmes réponses qu'en local : `galerie/servir.js` sert aux deux. Le projet Vercel n'est pas relié à GitHub : un push ne déploie rien.
+
+**Mise à jour seule (05/12/2026)** : quand de nouveaux posts arrivent, `outils/arrivee.ts` relance `en-ligne.ts --si-change` (envoi seulement si la page ou les données ont changé). Le serveur du Mac relit les données quand elles changent (vérifié au plus toutes les 5 s) ; un changement de code demande toujours de le redémarrer.

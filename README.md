@@ -40,6 +40,17 @@ outils/rayons.ts         writes one explanation per topic, checks it against the
 galerie/ ─────────────── the gallery: a local server on the Mac, or the same answers on Vercel
 ```
 
+### New posts arrive by themselves
+
+Instagram can send a scheduled copy of the official export to Google Drive. On the Mac, `outils/arrivee.ts` runs every hour (a `launchd` agent) and does this:
+
+1. It looks for an export it has not read yet, in Google Drive or in Downloads. It only opens files whose path mentions Instagram, Meta or Facebook.
+2. It adds the new posts to `donnees/posts.json`. It never adds a duplicate, and it never removes a post. Reading the same export twice changes nothing.
+3. It runs the steps above **only for the new posts**: classification, recipe and sport shelves, and the AI topics they touch. A touched topic is explained again, then checked again against the captions.
+4. It deploys again, but only if something changed (`outils/en-ligne.ts --si-change`), and it sends a macOS notification.
+
+When there is nothing new, it stops right away. It makes no Claude call and deploys nothing. If a step fails, it tries again the next hour. After three failures in a row it stops and sends a notification. In that case the new posts are still deployed, without a theme yet.
+
 - **Classification.** Claude runs through the Claude Code CLI with every tool, connector and setting switched off, in an empty folder (`outils/claude.ts`). Captions are written by strangers, so they are treated as data, never as instructions. It handles 40 posts per call, 3 calls at a time, and can resume after an interruption. On a 200-post test, Sonnet matched the reference theme 179 times out of 200, against 165 for Haiku, and it was faster.
 - **Grouping.** A topic must be one precise thing seen in several accounts, never "Claude Code" as a whole. A second pass re-read every topic page against the original captions: 71 of 110 were already right, and the rest were rewritten.
 - **Gallery.** It is plain HTML, CSS and JavaScript with no framework. It shows a masonry wall that loads as you scroll, and a cover slides into place when you open it (View Transitions). It works with the keyboard (`/` to search, `Esc` to go back) and down to phone width.
@@ -61,7 +72,7 @@ node outils/classer.ts --modele sonnet             # classify (needs the Claude 
 node outils/regrouper.ts noms                      # then: sujets, encore, ranger, expliquer, verifier
 node outils/rayons.ts recettes                     # and: sport
 npm start                                          # the gallery on http://localhost:4777
-npm test                                           # 28 tests, node:test
+npm test                                           # 33 tests, node:test
 ```
 
 On a Mac, double-clicking `Ouvrir la Galerie.command` starts the server and opens the page.
@@ -86,15 +97,15 @@ The function (`galerie/fonction-vercel.js`) and the local server answer with the
 
 ```
 galerie/    the gallery: server, data, the Vercel function, and public/ (the page)
-outils/     export reader, classification, grouping, shelves, deployment, with their tests
+outils/     export reader, classification, grouping, shelves, deployment, automatic arrival, with their tests
             maquettes/: the six design mockups I chose the gallery from
 docs/       scope, data map, gallery addresses
 ```
 
 ## Status
 
-- Done: export reader, classification of all 7,557 captions, 102 AI topic pages, recipe and sport shelves, gallery, deployment.
-- In progress: new saved posts arrive by themselves, through a scheduled official export.
+- Done: export reader, classification of all 7,557 captions, 102 AI topic pages, recipe and sport shelves, gallery, deployment, and automatic arrival of new posts.
+- Waiting: the first real scheduled export. It has been tested with the manual export and with simulated new posts, but not yet with a file sent by Instagram.
 - Next: the rings shelf is empty. None of my Instagram posts shows ring exercises, so it will be filled from my Facebook saved items once I have that export.
 
 ## Creators
