@@ -46,10 +46,10 @@ Instagram can send a scheduled copy of the official export to Google Drive. On t
 
 1. It looks for an export it has not read yet, in Google Drive or in Downloads. It only opens files whose path mentions Instagram, Meta or Facebook.
 2. It adds the new posts to `donnees/posts.json`. It never adds a duplicate, and it never removes a post. Reading the same export twice changes nothing.
-3. It runs the steps above **only for the new posts**: classification, recipe and sport shelves, and the AI topics they touch. A touched topic is explained again, then checked again against the captions.
+3. It runs the steps above **only for the new posts**: classification, recipe and sport shelves, and the AI topics they touch. A touched topic is explained again, then checked again against the captions. Then it updates the AI watch (below) with the new AI posts only.
 4. It deploys again, but only if something changed (`outils/en-ligne.ts --si-change`), and it sends a macOS notification.
 
-When there is nothing new, it stops right away. It makes no Claude call and deploys nothing. If a step fails, it tries again the next hour. After three failures in a row it stops and sends a notification. In that case the new posts are still deployed, without a theme yet.
+When there is nothing new, it stops right away. It makes no Claude call and deploys nothing. If a step fails, it tries again the next hour. After three failures in a row it stops and sends a notification. In that case the new posts are still deployed, without a theme yet. If only the AI watch failed, the new posts are already sorted and online; only the watch is behind.
 
 - **Classification.** Claude runs through the Claude Code CLI with every tool, connector and setting switched off, in an empty folder (`outils/claude.ts`). Captions are written by strangers, so they are treated as data, never as instructions. It handles 40 posts per call, 3 calls at a time, and can resume after an interruption. On a 200-post test, Sonnet matched the reference theme 179 times out of 200, against 165 for Haiku, and it was faster.
 - **Grouping.** A topic must be one precise thing seen in several accounts, never "Claude Code" as a whole. A second pass re-read every topic page against the original captions: 71 of 110 were already right, and the rest were rewritten.
@@ -65,6 +65,7 @@ When there is nothing new, it stops right away. It makes no Claude call and depl
 4. **Web check.** Only useful cards that are not already installed get a web check. Is it still alive, replaced, or now built into Claude? What is the official page?
 5. **State.** Each card gets one state: *to try*, *maybe*, *already have*, *outdated or not found*, or *not for me*.
 
+The hourly agent runs these steps after each new export. Each step only handles what it has not done yet: new AI posts, new names, new cards. With nothing new, it makes no Claude call. Installing a tool never makes an existing card move to *already have* on its own: that needs a new sort.
 None of these steps installs anything. Installing a tool is a separate decision, made one tool at a time, after reading its code. The cards go online with the gallery, which anyone with the link can open (it is not indexed). The full inventory of the Mac and the personal profile do not: a card only names the installed tool it matches or is close to.
 
 ## Rules the project follows
@@ -116,7 +117,7 @@ docs/       scope, data map, gallery addresses
 
 ## Status
 
-- Done: export reader, classification of all 7,557 captions, 102 AI topic pages, recipe and sport shelves, gallery, deployment, and automatic arrival of new posts.
+- Done: export reader, classification of all 7,557 captions, 102 AI topic pages, recipe and sport shelves, gallery, deployment, automatic arrival of new posts, and the AI watch, which the hourly agent keeps up to date.
 - Waiting: the first real scheduled export. It has been tested with the manual export and with simulated new posts, but not yet with a file sent by Instagram.
 - Next: the rings shelf is empty. None of my Instagram posts shows ring exercises, so it will be filled from my Facebook saved items once I have that export.
 
