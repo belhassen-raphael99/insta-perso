@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { DONNEES, lire } from "../outils/lots.ts";
 import { bibliotheque, chercher, fichierMaquette } from "../outils/maquettes/donnees.ts";
 import { charger } from "./charger.ts";
+import { servirVeille } from "./servir.js";
 
 const PORT = 4777;
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -24,18 +25,14 @@ function aJour() {
   catch (e) { console.error(`Données pas relues (${(e as Error).message}) : nouvel essai dans 5 s.`); }
 }
 
-// La veille IA (outils/veille.ts) : sur ce Mac seulement. En ligne, cette adresse n'existe pas.
+// La veille IA (outils/veille.ts), relue quand elle change. Absente tant qu'elle n'a pas été préparée.
 const VEILLE = join(DONNEES, "veille/veille.json");
-type FicheVeille = { id: string; posts: string[]; quoi: unknown[] };
-let veille: { date: number; liste: string; parId: Map<string, FicheVeille> } | null = null;
+let veille: { date: number; v: ReturnType<typeof servirVeille> } | null = null;
 function lireVeille() {
   try {
     const date = statSync(VEILLE).mtimeMs;
-    if (veille?.date !== date) {
-      const fiches: FicheVeille[] = JSON.parse(readFileSync(VEILLE, "utf8"));
-      veille = { date, liste: JSON.stringify(fiches.map(({ quoi: _, ...f }) => f)), parId: new Map(fiches.map((f) => [f.id, f])) };
-    }
-    return veille;
+    if (veille?.date !== date) veille = { date, v: servirVeille(JSON.parse(readFileSync(VEILLE, "utf8")), (code) => g.post(code)) };
+    return veille.v;
   } catch { return null; }
 }
 
@@ -79,9 +76,8 @@ createServer((requete, reponse) => {
   if (chemin === "/api/recherche.json") return void json(g.chercher(q("q").slice(0, 200), n));
   if (chemin === "/api/post.json") { const p = g.post(q("code")); return p ? void json(p) : void reponse.writeHead(404).end(); }
   if (chemin === "/api/veille.json") {
-    const v = lireVeille(), f = q("id") ? v?.parId.get(q("id")) : undefined;
-    if (!v || (q("id") && !f)) return void reponse.writeHead(404).end();
-    return void json(f ? { fiche: f, cartes: f.posts.map((c) => g.post(c)).filter(Boolean) } : v.liste);
+    const v = lireVeille(), corps = v && (q("id") ? v.fiche(q("id")) : v.liste);
+    return corps ? void json(corps) : void reponse.writeHead(404).end();
   }
   if (chemin === "/essai.json") return void json(essai());
   if (chemin === "/maquettes/donnees.json") return void json(bibliotheque(posts));

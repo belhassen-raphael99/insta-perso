@@ -5,9 +5,8 @@ const demander = async (adresse) => {
   return r.json();
 };
 export const bib = await demander("/api/bibliotheque.json");
-/** La veille IA n'existe que sur le Mac : en ligne, on ne la demande même pas. */
-const surLeMac = ["localhost", "127.0.0.1"].includes(location.hostname);
-export const veille = surLeMac ? await demander("/api/veille.json").catch(() => null) : null;
+/** La veille IA : absente tant qu'elle n'a pas été préparée, et le rayon ne s'affiche pas. */
+export const veille = await demander("/api/veille.json").catch(() => null);
 
 /** Typographie française de nos propres textes (jamais des légendes) : espace insécable avant : ; ! ? et apostrophe courbe. */
 const soigner = (t) => t && t.replace(/([\p{L}\d)»]) ?([:;!?])(?=\s|$)/gu, "$1\u00a0$2").replace(/ »/g, "\u00a0»").replace(/« /g, "«\u00a0").replace(/(\p{L})'(?=\p{L})/gu, "$1\u2019");
