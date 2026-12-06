@@ -30,3 +30,20 @@ export function servir(entrees) {
     post: (code) => parCode.get(code) ?? null,
   };
 }
+
+/**
+ * La veille IA (outils/veille.ts) : la liste sans les extraits, qui sont lourds, et une fiche avec ses extraits et ses posts.
+ * @param {{ id: string, posts: string[], quoi: unknown[] }[]} fiches
+ * @param {(code: string) => unknown} post
+ */
+export function servirVeille(fiches, post) {
+  const parId = new Map(fiches.map((f) => [f.id, f]));
+  return {
+    liste: JSON.stringify(fiches.map(({ quoi: _, ...f }) => f)),
+    /** null si la fiche n'existe pas. */
+    fiche: (id) => {
+      const f = parId.get(id);
+      return f ? JSON.stringify({ fiche: f, cartes: f.posts.map(post).filter(Boolean) }) : null;
+    },
+  };
+}

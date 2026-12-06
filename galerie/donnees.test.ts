@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { galerie, PAR_PAGE, plat, type Sources } from "./donnees.ts";
+import { servirVeille } from "./servir.js";
 
 const post = (code: string, reste = {}) => ({
   code, lien: `https://www.instagram.com/p/${code}/`, type: "post", auteur: "chef", nomAuteur: "Le Chef", texte: "Bonjour", hashtags: [],
@@ -58,4 +59,11 @@ test("un post cité par deux pages les connaît toutes les deux, et une fiche sa
   assert.deepEqual(monter([post("a")], { sujets: [sujet("un"), sujet("deux")] }).post("a")!.pages, ["un", "deux"]);
   assert.equal(monter([post("a")]).post("inconnu"), null);
   assert.throws(() => monter([post("b")], { sujets: [sujet("un")] }), /absent de l'export/);
+});
+
+test("la veille : la liste sans les extraits, une fiche avec ses posts connus, une fiche inconnue refusée", () => {
+  const v = servirVeille([{ id: "n8n", posts: ["a", "z"], quoi: [{ code: "a", texte: "x" }] }], (code: string) => (code === "a" ? { code } : null));
+  assert.deepEqual(JSON.parse(v.liste), [{ id: "n8n", posts: ["a", "z"] }]);
+  assert.deepEqual(JSON.parse(v.fiche("n8n")!), { fiche: { id: "n8n", posts: ["a", "z"], quoi: [{ code: "a", texte: "x" }] }, cartes: [{ code: "a" }] });
+  assert.equal(v.fiche("inconnue"), null);
 });

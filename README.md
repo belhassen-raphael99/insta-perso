@@ -55,7 +55,7 @@ When there is nothing new, it stops right away. It makes no Claude call and depl
 - **Grouping.** A topic must be one precise thing seen in several accounts, never "Claude Code" as a whole. A second pass re-read every topic page against the original captions: 71 of 110 were already right, and the rest were rewritten.
 - **Gallery.** It is plain HTML, CSS and JavaScript with no framework. It shows a masonry wall that loads as you scroll, and a cover slides into place when you open it (View Transitions). It works with the keyboard (`/` to search, `Esc` to go back) and down to phone width.
 
-### AI watch, on the Mac only
+### AI watch
 
 `outils/veille.ts` reads every AI and code post and pulls out the concrete things it names: a skill, a plugin, an MCP server, a tool, a model, a technique, a repository or a prompt. Posts that name nothing concrete are left out.
 
@@ -65,7 +65,7 @@ When there is nothing new, it stops right away. It makes no Claude call and depl
 4. **Web check.** Only useful cards that are not already installed get a web check. Is it still alive, replaced, or now built into Claude? What is the official page?
 5. **State.** Each card gets one state: *to try*, *maybe*, *already have*, *outdated or not found*, or *not for me*.
 
-None of these steps installs anything. Installing a tool is a separate decision, made one tool at a time, after reading its code. None of this data leaves the Mac: the deployment does not send it, `/api/veille.json` only exists on the local server, and the online page never asks for it.
+None of these steps installs anything. Installing a tool is a separate decision, made one tool at a time, after reading its code. The cards go online with the gallery, which anyone with the link can open (it is not indexed). The full inventory of the Mac and the personal profile do not: a card only names the installed tool it matches or is close to.
 
 ## Rules the project follows
 
@@ -84,7 +84,7 @@ node outils/classer.ts --modele sonnet             # classify (needs the Claude 
 node outils/regrouper.ts noms                      # then: sujets, encore, ranger, expliquer, verifier
 node outils/rayons.ts recettes                     # and: sport
 npm start                                          # the gallery on http://localhost:4777
-npm test                                           # 42 tests, node:test
+npm test                                           # 43 tests, node:test
 ```
 
 On a Mac, double-clicking `Ouvrir la Galerie.command` starts the server and opens the page.

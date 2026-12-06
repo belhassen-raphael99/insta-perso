@@ -2,11 +2,13 @@
 // à partir des données que outils/en-ligne.ts a préparées sur le Mac (jamais depuis GitHub).
 // outils/en-ligne.ts la copie dans api/galerie.js, et servir.js dans lib/.
 import { readFileSync } from "node:fs";
-import { servir } from "../lib/servir.js";
+import { servir, servirVeille } from "../lib/servir.js";
 
 const lireDonnees = (nom) => readFileSync(new URL(`../donnees/${nom}`, import.meta.url), "utf8");
 const bibliotheque = lireDonnees("bibliotheque.json");
 const g = servir(JSON.parse(lireDonnees("posts.json")));
+// La veille IA n'est envoyée que si elle a été préparée sur le Mac.
+const veille = (() => { try { return servirVeille(JSON.parse(lireDonnees("veille.json")), g.post); } catch { return null; } })();
 
 // Les données ne changent qu'à la mise en ligne suivante, qui vide ce cache.
 const repondre = (corps, statut = 200) => new Response(corps, {
@@ -25,6 +27,10 @@ export function GET(requete) {
   if (route === "post") {
     const p = g.post(q("code"));
     return p ? repondre(JSON.stringify(p)) : new Response(null, { status: 404 });
+  }
+  if (route === "veille") {
+    const corps = veille && (q("id") ? veille.fiche(q("id")) : veille.liste);
+    return corps ? repondre(corps) : new Response(null, { status: 404 });
   }
   return new Response(null, { status: 404 });
 }
