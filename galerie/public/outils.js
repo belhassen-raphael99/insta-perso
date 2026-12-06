@@ -5,6 +5,9 @@ const demander = async (adresse) => {
   return r.json();
 };
 export const bib = await demander("/api/bibliotheque.json");
+/** La veille IA n'existe que sur le Mac : en ligne, on ne la demande même pas. */
+const surLeMac = ["localhost", "127.0.0.1"].includes(location.hostname);
+export const veille = surLeMac ? await demander("/api/veille.json").catch(() => null) : null;
 
 /** Typographie française de nos propres textes (jamais des légendes) : espace insécable avant : ; ! ? et apostrophe courbe. */
 const soigner = (t) => t && t.replace(/([\p{L}\d)»]) ?([:;!?])(?=\s|$)/gu, "$1\u00a0$2").replace(/ »/g, "\u00a0»").replace(/« /g, "«\u00a0").replace(/(\p{L})'(?=\p{L})/gu, "$1\u2019");
@@ -15,6 +18,10 @@ for (const s of bib.sujets) {
   for (const x of s.sources) x.apport = soigner(x.apport);
 }
 for (const p of Object.values(bib.posts)) p.resume = soigner(p.resume);
+for (const f of veille ?? []) {
+  for (const k of ["ce", "pourquoi"]) f[k] = soigner(f[k]);
+  if (f.web) for (const k of ["note", "remplacePar", "inclusDans"]) f.web[k] = soigner(f.web[k]);
+}
 
 export const CATS = {
   salade: "Salades et entrées", poisson: "Poissons", viande: "Viandes", poulet: "Poulet", legume: "Riz, pâtes et légumes",
@@ -22,6 +29,12 @@ export const CATS = {
 };
 export const MOMENTS = { s: "Shabbat", r: "Roch Hachana", p: "Pessah", e: "Goûters et école", q: "Tous les jours" };
 export const SPORT = { abdos: "Abdos", anneaux: "Anneaux de gymnastique", autres: "Autres exercices" };
+export const ETATS = { aEssayer: "À essayer", peutEtre: "Peut-être", deja: "Déjà chez toi", depasse: "Dépassé ou introuvable", pasPourToi: "Pas pour toi" };
+/** [une, plusieurs] */
+export const GENRES = {
+  skill: ["Skill", "Skills"], plugin: ["Plugin", "Plugins"], mcp: ["Connecteur MCP", "Connecteurs MCP"], outil: ["Outil", "Outils"],
+  modele: ["Modèle", "Modèles"], technique: ["Technique", "Techniques"], depot: ["Dépôt de code", "Dépôts de code"], prompt: ["Prompt", "Prompts"],
+};
 
 /* ---------- Retrouver ---------- */
 const parId = (liste, cle) => new Map(liste.map((x) => [x[cle], x]));
@@ -29,6 +42,18 @@ const SUJETS = parId(bib.sujets, "id"), RECETTES = parId(bib.recettes, "code"), 
 export const sujet = (id) => SUJETS.get(id), recette = (code) => RECETTES.get(code), seance = (code) => SEANCES.get(code), theme = (cle) => THEMES.get(cle);
 export const post = (code) => (Object.hasOwn(bib.posts, code) ? bib.posts[code] : undefined);
 const retenir = (r) => ({ ...r, posts: r.posts.map((p) => (bib.posts[p.code] ??= { ...p, resume: soigner(p.resume) })) });
+const CHOSES = new Map((veille ?? []).map((f) => [f.id, f]));
+/** Une fiche de la veille, avec ce que chacun de ses posts en dit et les posts eux-mêmes en mémoire. */
+export async function chose(id) {
+  const f = CHOSES.get(id);
+  if (!f) return undefined;
+  if (!f.quoi) {
+    const r = await demander(`/api/veille.json?id=${encodeURIComponent(id)}`);
+    retenir({ posts: r.cartes });
+    f.quoi = r.fiche.quoi.map((q) => ({ ...q, texte: soigner(q.texte) }));
+  }
+  return f;
+}
 /** Un post qui n'est pas encore en mémoire (lien direct vers sa fiche). */
 export const allerChercher = async (code) => { try { retenir({ posts: [await demander(`/api/post.json?code=${encodeURIComponent(code)}`)] }); } catch { /* post inconnu */ } return post(code); };
 
@@ -41,6 +66,7 @@ const recent = (a, b) => b.ecrit - a.ecrit || post(b.code).date.localeCompare(po
 export const recettes = (moment, cat) => bib.recettes.filter((r) => !r.double && (!moment || r.moments.includes(moment)) && (!cat || r.cat === cat)).sort(recent);
 export const seances = (rayon) => bib.sport.filter((s) => !s.double && (!rayon || (rayon === "autres" ? !s.rayons.length : s.rayons.includes(rayon)))).sort(recent);
 export const doubles = (code) => [...bib.recettes, ...bib.sport].filter((x) => x.double === code).length;
+export const choses = (etat, genre) => (veille ?? []).filter((f) => (!etat || f.etat === etat) && (!genre || f.genre === genre));
 
 /* ---------- Chercher ---------- */
 export const plat = (t) => t.normalize("NFD").replace(/[\u0300-\u036f\u0591-\u05bd\u05bf-\u05c7\u200e\u200f\u2066-\u2069]/g, "").toLowerCase().replace(/[\u2019\u05f3]/g, "'");
@@ -48,6 +74,7 @@ const FOIN = {
   sujets: bib.sujets.map((s) => [s, plat(s.nom), plat(`${s.famille} ${s.ligne} ${s.explication.join(" ")}`)]),
   recettes: bib.recettes.filter((r) => !r.double).map((r) => [r, plat(`${r.titre} ${CATS[r.cat]} ${r.moments.map((m) => MOMENTS[m]).join(" ")}`), ""]),
   sport: bib.sport.filter((s) => !s.double).map((s) => [s, plat(`${s.titre} ${s.rayons.includes("abdos") ? "abdos" : ""} ${s.rayons.some((r) => r.startsWith("anneaux")) ? "anneaux" : ""} sport`), ""]),
+  choses: (veille ?? []).map((f) => [f, plat(f.nom), plat(`${GENRES[f.genre][0]} ${f.ce ?? ""}`)]),
 };
 /** D'abord l'expression exacte dans le titre, puis tous les mots dans le titre, puis dans l'explication. */
 const dans = (liste, mots) => {
@@ -56,7 +83,7 @@ const dans = (liste, mots) => {
 };
 export async function chercher(q, page = 0) {
   const r = retenir(await demander(`/api/recherche.json?q=${encodeURIComponent(q)}&page=${page}`)), mots = plat(q).split(/\s+/).filter(Boolean);
-  return page ? r : { ...r, sujets: dans(FOIN.sujets, mots), recettes: dans(FOIN.recettes, mots), sport: dans(FOIN.sport, mots) };
+  return page ? r : { ...r, sujets: dans(FOIN.sujets, mots), choses: dans(FOIN.choses, mots), recettes: dans(FOIN.recettes, mots), sport: dans(FOIN.sport, mots) };
 }
 export const lister = async (filtre, page) => retenir(await demander(`/api/posts.json?${new URLSearchParams({ ...filtre, page })}`));
 

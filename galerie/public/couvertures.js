@@ -1,5 +1,5 @@
 // Les couvertures du mur. Un sujet IA = des rubans ; un plat ou une séance = une photo d'ambiance ou des lettres ; un post = son résumé.
-import { bib, comptes, debut, h, jour, pluriel, post } from "./outils.js";
+import { GENRES, bib, comptes, debut, h, jour, pluriel, post } from "./outils.js";
 import { distribuer, photo } from "./photos.js";
 import { rubans, teintes } from "./rubans.js";
 
@@ -35,4 +35,11 @@ export function livrePost(p) {
   if (!p.resume) return h("div.livre.mot", {}, h("p", { dir: "auto" }, debut(p.texte)), bas);
   const teinte = TEINTES[(p.outil ? nombre(p.outil) : bib.themes.findIndex((t) => t.cle === p.theme) * 5) % TEINTES.length];
   return h(`div.livre.resume.${["pale", "moyen", "pale", "fonce"][nombre(p.code) % 4]}`, { vars: { "--t": teinte } }, h("strong", {}, p.resume), bas);
+}
+
+/** Une chose de la veille : sa teinte dit son genre (toutes les skills se ressemblent), sa ligne dit à quoi elle sert. */
+export function livreVeille(f) {
+  const teinte = TEINTES[(Object.keys(GENRES).indexOf(f.genre) * 5 + 1) % TEINTES.length], fond = ["aEssayer", "peutEtre"].includes(f.etat) ? ["fonce", "moyen"] : ["pale", "moyen"];
+  return h(`div.livre.resume.${fond[nombre(f.id) % 2]}`, { vars: { "--t": teinte } }, h("strong", {}, f.nom),
+    h("small", {}, f.ce && h("span", {}, debut(f.ce, 110)), h("span", {}, `${GENRES[f.genre][0]}, ${pluriel(f.posts.length, "post")}`)));
 }

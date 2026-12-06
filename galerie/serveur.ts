@@ -24,6 +24,21 @@ function aJour() {
   catch (e) { console.error(`Données pas relues (${(e as Error).message}) : nouvel essai dans 5 s.`); }
 }
 
+// La veille IA (outils/veille.ts) : sur ce Mac seulement. En ligne, cette adresse n'existe pas.
+const VEILLE = join(DONNEES, "veille/veille.json");
+type FicheVeille = { id: string; posts: string[]; quoi: unknown[] };
+let veille: { date: number; liste: string; parId: Map<string, FicheVeille> } | null = null;
+function lireVeille() {
+  try {
+    const date = statSync(VEILLE).mtimeMs;
+    if (veille?.date !== date) {
+      const fiches: FicheVeille[] = JSON.parse(readFileSync(VEILLE, "utf8"));
+      veille = { date, liste: JSON.stringify(fiches.map(({ quoi: _, ...f }) => f)), parId: new Map(fiches.map((f) => [f.id, f])) };
+    }
+    return veille;
+  } catch { return null; }
+}
+
 /** Les lots déjà classés de l'essai. Un lot en cours d'écriture est ignoré jusqu'à la lecture suivante. */
 function essai() {
   const dossier = join(DONNEES, "essai");
@@ -63,6 +78,11 @@ createServer((requete, reponse) => {
   if (chemin === "/api/posts.json") return void json(g.lister({ theme: q("theme"), outil: q("outil"), enregistres: q("enregistres") === "1", n }));
   if (chemin === "/api/recherche.json") return void json(g.chercher(q("q").slice(0, 200), n));
   if (chemin === "/api/post.json") { const p = g.post(q("code")); return p ? void json(p) : void reponse.writeHead(404).end(); }
+  if (chemin === "/api/veille.json") {
+    const v = lireVeille(), f = q("id") ? v?.parId.get(q("id")) : undefined;
+    if (!v || (q("id") && !f)) return void reponse.writeHead(404).end();
+    return void json(f ? { fiche: f, cartes: f.posts.map((c) => g.post(c)).filter(Boolean) } : v.liste);
+  }
   if (chemin === "/essai.json") return void json(essai());
   if (chemin === "/maquettes/donnees.json") return void json(bibliotheque(posts));
   if (chemin === "/maquettes/recherche.json") return void json(chercher(posts, q("q")));

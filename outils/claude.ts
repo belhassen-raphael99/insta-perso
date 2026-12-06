@@ -1,5 +1,6 @@
 // Un appel à Claude, coupé de tout : aucun outil, aucun connecteur, aucun réglage du Mac, dossier vide.
 // Les légendes viennent d'inconnus : même si l'une contient des ordres, il n'y a rien à déclencher.
+// Seule exception, demandée explicitement (`web`) : chercher et lire des pages web, pour vérifier qu'un outil existe encore.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -7,11 +8,13 @@ import { join } from "node:path";
 
 export type Reponse<T> = { donnees: T; entree: number; sortie: number };
 
-export function demander<T>(modele: string, consigne: string, message: string, schema: object): Promise<Reponse<T>> {
+/** `web` = la recherche et la lecture de pages web seulement (vérifier qu'un outil existe encore). Jamais de fichier ni de commande. */
+export function demander<T>(modele: string, consigne: string, message: string, schema: object, web = false): Promise<Reponse<T>> {
   const dossier = mkdtempSync(join(tmpdir(), "insta-claude-"));
+  const outils = web ? ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"] : ["--tools", ""];
   const options = [
     "-p", "--model", modele, "--system-prompt", consigne, "--json-schema", JSON.stringify(schema),
-    "--output-format", "json", "--tools", "", "--strict-mcp-config", "--safe-mode",
+    "--output-format", "json", ...outils, "--strict-mcp-config", "--safe-mode",
     "--disable-slash-commands", "--no-session-persistence",
   ];
   return new Promise<Reponse<T>>((ok, echec) => {
