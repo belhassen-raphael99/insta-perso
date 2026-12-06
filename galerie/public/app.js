@@ -1,6 +1,6 @@
 // La Galerie : un mur de couvertures qui se remplit en descendant, et un livre ouvert par fiche. Chaque écran a son adresse.
-import { livrePost, livreRecette, livreSeance, livreSujet, photoDe } from "./couvertures.js";
-import { CATS, FAMILLES, MOMENTS, SPORT, adresse, allerChercher, apercu, bib, boutonCopier, calme, chemin, chercher, comptes, doubles, h, jour, lienPost, lister, motAMot, pluriel, post, recette, recettes, seance, seances, sujet, sujets, theme } from "./outils.js";
+import { livrePost, livreRecette, livreSeance, livreSujet, livreVeille, photoDe } from "./couvertures.js";
+import { CATS, ETATS, FAMILLES, GENRES, MOMENTS, SPORT, adresse, allerChercher, apercu, bib, boutonCopier, calme, chemin, chercher, chose, choses, comptes, doubles, h, jour, lienPost, lister, motAMot, pluriel, post, recette, recettes, seance, seances, sujet, sujets, theme, veille } from "./outils.js";
 import { ANNEAUX, credit, photo } from "./photos.js";
 
 const vue = document.getElementById("vue");
@@ -10,6 +10,7 @@ const surMur = (cle, href, livre) => ({ cle, href, livre });
 const deSujet = (s) => surMur(`sujet-${s.id}`, adresse("sujet", s.id), () => livreSujet(s));
 const deRecette = (r) => surMur(`recette-${r.code}`, adresse("recette", r.code), () => livreRecette(r));
 const deSeance = (s) => surMur(`seance-${s.code}`, adresse("seance", s.code), () => livreSeance(s));
+const deChose = (f) => surMur(`chose-${f.id}`, adresse("chose", f.id), () => livreVeille(f));
 /** Un post déjà écrit en recette ou en séance garde cette couverture partout. */
 const dePost = (p) => (p.recette && deRecette(recette(recette(p.code).double ?? p.code))) || (p.seance && deSeance(seance(seance(p.code).double ?? p.code))) || surMur(`post-${p.code}`, adresse("post", p.code), () => livrePost(p));
 const desPosts = (filtre) => async (page) => { const r = await lister(filtre, page); return { liste: r.posts.map(dePost), suite: r.suite }; };
@@ -30,13 +31,29 @@ function toutMeler() {
 
 /* ---------- Les rayons ---------- */
 const lien = (nom, href, ici, nombre) => h("a", { href, "aria-current": ici ? "page" : null }, nom, nombre !== undefined && h("small", {}, nombre.toLocaleString("fr-FR")));
-const RAYONS = { tout: "Tout", ia: "IA et code", cuisine: "Cuisine", sport: "Sport", themes: "Tous les thèmes", derniers: "Derniers enregistrés" };
+const RAYONS = { tout: "Tout", ia: "IA et code", ...(veille && { veille: "Ma veille IA" }), cuisine: "Cuisine", sport: "Sport", themes: "Tous les thèmes", derniers: "Derniers enregistrés" };
+const POUR_ETAT = {
+  aEssayer: "Bon pour ton travail et pas encore chez toi. Vérifié en ligne quand il existe une page officielle.",
+  peutEtre: "Peut te servir, sans être au cœur de ton travail. Vérifié en ligne quand il existe une page officielle.",
+  deja: "Tu l’as déjà, ou c’est inclus dans Claude Code.",
+  depasse: "Fermé, abandonné, remplacé, ou introuvable sur le web.",
+  pasPourToi: "Sans rapport avec ton travail.",
+};
 
 /** Ce que montre le mur pour une adresse : titre, rangées de liens, couvertures, et la suite si le serveur en a. */
 function ecran([type = "tout", a = "", b = ""]) {
   if (type === "ia") {
     const f = FAMILLES.includes(a) ? a : "";
     return { rayon: "ia", titre: f || RAYONS.ia, rangs: [[lien("Tout", adresse("ia"), !f, bib.sujets.length), ...FAMILLES.map((x) => lien(x, adresse("ia", x), x === f, sujets(x).length))]], liste: sujets(f).map(deSujet) };
+  }
+  if (type === "veille" && veille) {
+    const e = ETATS[a] ? a : "aEssayer", g = GENRES[b] ? b : "", genres = Object.keys(GENRES).filter((x) => choses(e, x).length);
+    return {
+      rayon: "veille", titre: g ? `${GENRES[g][1]}, ${ETATS[e].toLowerCase()}` : `${RAYONS.veille}, ${ETATS[e].toLowerCase()}`, liste: choses(e, g).map(deChose),
+      bilan: `${POUR_ETAT[e]} Rien ne s’installe sans ton accord.`, vide: "Rien de ce genre ici.",
+      rangs: [Object.entries(ETATS).map(([k, nom]) => lien(nom, adresse("veille", k), k === e, choses(k).length)),
+        [lien("Tout", adresse("veille", e), !g, choses(e).length), ...genres.map((x) => lien(GENRES[x][1], adresse("veille", e, x), x === g, choses(e, x).length))]],
+    };
   }
   if (type === "cuisine") {
     const m = MOMENTS[a] ? a : "", c = CATS[b] ? b : "", cats = Object.keys(CATS).filter((x) => recettes(m, x).length);
@@ -76,9 +93,9 @@ function ecran([type = "tout", a = "", b = ""]) {
 
 /** Le résultat d'une recherche : les fiches écrites d'abord, puis les posts, sans montrer deux fois la même couverture. */
 async function trouver(mot) {
-  const r = await chercher(mot), fiches = [...r.sujets.map(deSujet), ...r.recettes.map(deRecette), ...r.sport.map(deSeance)];
+  const r = await chercher(mot), fiches = [...r.sujets.map(deSujet), ...r.choses.map(deChose), ...r.recettes.map(deRecette), ...r.sport.map(deSeance)];
   const suite = async (page) => { const x = page ? await chercher(mot, page) : r; return { liste: x.posts.map(dePost), suite: x.suite }; };
-  const bilan = [r.sujets.length && pluriel(r.sujets.length, "sujet"), r.recettes.length && pluriel(r.recettes.length, "recette"), r.sport.length && pluriel(r.sport.length, "séance"), r.nombre && `${pluriel(r.nombre, "post")} en tout`].filter(Boolean).join(", ");
+  const bilan = [r.sujets.length && pluriel(r.sujets.length, "sujet"), r.choses.length && `${pluriel(r.choses.length, "fiche")} de veille`, r.recettes.length && pluriel(r.recettes.length, "recette"), r.sport.length && pluriel(r.sport.length, "séance"), r.nombre && `${pluriel(r.nombre, "post")} en tout`].filter(Boolean).join(", ");
   return { titre: mot, rangs: [], liste: fiches, suite, bilan, vide: "Rien trouvé. Essaie un autre mot, ou en hébreu ou en anglais : beaucoup de posts sont dans ces langues." };
 }
 
@@ -200,6 +217,50 @@ function pageSujet(s) {
     etagere(`Aussi dans ${s.famille}`, apres(sujets(s.famille), s).map(deSujet)),
   ] };
 }
+/** Un lien écrit dans un post, avec ou sans https:// ; tout autre genre d'adresse est écarté. */
+const enLien = (l) => (/^https?:\/\/\S+$/i.test(l) ? l : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(l) ? `https://${l}` : null);
+const liensSurs = (liens) => liens.map(enLien).filter(Boolean).map((l) => h("a", { href: l, target: "_blank", rel: "noopener noreferrer" }, l.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")));
+function pageChose(f) {
+  const w = f.web, sujetsLies = [...new Set(f.posts.flatMap((c) => post(c)?.pages ?? []))].map(sujet).filter(Boolean);
+  const dit = new Map(f.quoi.map((q) => [q.code, q.texte])), recents = [...f.posts].reverse();
+  const verdict = {
+    aEssayer: ["À essayer. ", f.pourquoi],
+    peutEtre: ["Peut-être pour toi. ", f.pourquoi],
+    deja: f.chezToi ? ["Déjà chez toi : ", f.chezToi, "."] : ["Déjà chez toi : inclus dans ", w?.inclusDans ?? "Claude Code", "."],
+    depasse: [w?.existe === "non" ? "Fermé. " : w?.existe === "incertain" && w.etat === "inconnu" ? "Introuvable sur le web. " : "Dépassé. ",
+      w?.remplacePar ? `Remplacé par ${w.remplacePar}.` : w?.inclusDans ? `Maintenant inclus dans ${w.inclusDans}.` : ""],
+    pasPourToi: ["Pas pour toi. ", f.pourquoi ?? "Pas trié."],
+  }[f.etat];
+  const pasVerifie = f.chezToi ? "Pas vérifié en ligne : tu l’as déjà." : f.pourToi === "non" ? "Pas vérifié en ligne : pas pour toi."
+    : ["technique", "prompt"].includes(f.genre) ? "Pas vérifié en ligne : une technique ou un prompt n’a pas de page officielle." : "Pas encore vérifié en ligne.";
+  return { nom: f.nom, livre: livreVeille(f), page: [
+    f.ce && h("p.grande", {}, f.ce),
+    h("p.ligne", {}, `${GENRES[f.genre][0]}, dans ${pluriel(f.posts.length, "post")} de ${pluriel(f.comptes, "compte")}`, f.posts.length > 1 ? `, du ${jour(f.premiere)} au ${jour(f.derniere)}.` : `, le ${jour(f.premiere)}.`),
+    h("p.savoir", {}, h("strong", {}, verdict[0]), verdict.slice(1)),
+    f.proche && !f.chezToi && h("p.ligne", {}, `Proche de ce que tu as déjà : ${f.proche}.`),
+    w ? [
+      h("h2", {}, `Vérifié en ligne le ${jour(w.le)}`),
+      h("p.texte", {}, w.note),
+      h("p.ligne", {}, w.existe === "non" ? "N’existe plus sous ce nom." : w.existe === "incertain" ? "Pas de preuve qu’il existe encore." : "Existe toujours.",
+        w.etat === "actuel" ? " Maintenu." : w.etat === "depasse" ? " Plus à jour." : w.etat === "integre" ? ` Intégré à ${w.inclusDans ?? "un autre produit"}.` : ""),
+      w.source && h("p.ligne", {}, "Page officielle : ", liensSurs([w.source])),
+      w.installation && ["aEssayer", "peutEtre"].includes(f.etat) && [h("h2", {}, "Pour l’avoir"), h("p", {}, w.installation),
+        h("p.note", {}, "Lu sur le web, pas encore contrôlé. On l’installe ensemble, après avoir lu son code.")],
+    ] : h("p.note", {}, pasVerifie),
+    f.liens.length > 0 && [h("h2", {}, "Liens écrits dans tes posts"), h("p.ligne", {}, enListe(liensSurs(f.liens))), h("p.note", {}, "Écrits par les auteurs des posts : pas vérifiés.")],
+    sujetsLies.length > 0 && h("p.savoir", {}, h("strong", {}, "Déjà expliqué avec d’autres posts : "), enListe(sujetsLies.map((s) => h("a", { href: adresse("sujet", s.id) }, s.nom))), "."),
+    h("h2", {}, f.posts.length > 1 ? "Ce qu’en disent tes posts" : "D’où ça vient"),
+    h("div.sources", {}, recents.map((code) => {
+      const p = post(code);
+      if (!p) return null;
+      const d = h("details", {}, h("summary", {}, h("strong", {}, `@${p.auteur}`), h("time", { datetime: p.date }, jour(p.date)), h("span", {}, dit.get(code) ?? p.resume ?? "Pas de résumé.")));
+      d.addEventListener("toggle", () => { if (d.open && d.children.length === 1) d.append(h("div.dedans", {}, motAMot(code), actions(code), apercu(code))); });
+      return d;
+    })),
+    h("p.note", {}, "Tiré de tes posts par Claude", w ? ", puis vérifié sur le web." : ".", " Rien n’est installé sans ton accord."),
+    etagere(`Autres ${GENRES[f.genre][1].toLowerCase()}, ${ETATS[f.etat].toLowerCase()}`, apres(choses(f.etat, f.genre), f).map(deChose)),
+  ] };
+}
 function pageRecette(r) {
   const p = post(r.code), ph = photoDe(r.code);
   return { nom: r.titre, livre: livreRecette(r), sous: ph && credit(ph), page: [
@@ -238,6 +299,7 @@ async function fiche([type, id]) {
   if (type === "sujet") return sujet(id) && pageSujet(sujet(id));
   if (type === "recette") return recette(id) && pageRecette(recette(id));
   if (type === "seance") return seance(id) && pageSeance(seance(id));
+  if (type === "chose") { const f = await chose(id ?? "").catch(() => undefined); return f && pageChose(f); }
   if (type === "post") { const p = post(id) ?? (await allerChercher(id ?? "")); return p && pagePost(p); }
   return null;
 }
