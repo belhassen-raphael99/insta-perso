@@ -1,12 +1,13 @@
 // La veille IA : les choses concrètes dont parlent les posts IA et code (skill, outil, technique…), une fiche par chose,
-// triées pour Raphael, vérifiées en ligne, comparées à ce qu'il a déjà. Reste sur le Mac : rien de ceci n'est mis en ligne.
-// Six étapes, dans l'ordre. Chacune reprend où elle en était.
+// triées pour Raphael, vérifiées en ligne, comparées à ce qu'il a déjà. Les fiches partent en ligne avec la Galerie ;
+// l'inventaire du Mac et son profil restent ici.
+// Six étapes, dans l'ordre. Chacune reprend où elle en était. L'arrivée automatique (arrivee.ts) les relance après chaque arrivage.
 //   node outils/veille.ts inventaire  → veille/inventaire.json : skills, plugins, connecteurs, serveurs MCP, outils du Mac
 //   node outils/veille.ts extraire    → veille/extraits.jsonl : les choses concrètes que cite chaque post IA
 //   node outils/veille.ts fondre      → veille/fiches.json : une fiche par chose, avec tous ses posts (noms.json : les variantes)
 //   node outils/veille.ts trier       → veille/tri.jsonl : ce que c'est, bon pour lui ou pas, déjà chez lui ou pas
 //   node outils/veille.ts verifier    → veille/web.jsonl : existe encore ? dépassé ? inclus dans Claude Code ? (recherche web)
-//   node outils/veille.ts etats       → veille/veille.json : l'état de chaque fiche, ce que montre la Galerie du Mac
+//   node outils/veille.ts etats       → veille/veille.json : l'état de chaque fiche, ce que montre la Galerie
 // Rien n'est jamais installé par ces étapes : l'installation se décide avec Raphael, une chose à la fois.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";

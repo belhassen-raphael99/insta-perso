@@ -3,7 +3,8 @@
 //   node outils/arrivee.ts               un passage complet
 //   node outils/arrivee.ts --sans-envoi  tout, sauf la mise en ligne
 // Un passage : 1. trouve les exports pas encore lus ; 2. les ajoute à posts.json, sans doublon ;
-// 3. s'il y a du nouveau, classe et range seulement le nouveau (Claude) ; 4. remet en ligne si ça a changé ; 5. prévient.
+// 3. s'il y a du nouveau, classe et range seulement le nouveau (Claude), puis met la veille IA à jour ;
+// 4. remet en ligne si ça a changé ; 5. prévient.
 // Rien de nouveau = rien ne tourne : aucun appel à Claude, aucun envoi. Journal : donnees/arrivee/journal.log
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -132,7 +133,10 @@ const ETAPES = [
   ["outils/classer.ts", "--modele", "sonnet"], // thème, résumé, mots-clés
   ["outils/rayons.ts", "recettes"], ["outils/rayons.ts", "sport"],
   ["outils/regrouper.ts", "ranger"], ["outils/regrouper.ts", "expliquer"], ["outils/regrouper.ts", "verifier"], // sujets IA touchés
+  // La veille IA, après le classement (elle lit les thèmes) : seulement les nouveaux posts IA et les fiches nouvelles. Rien ne s'installe.
+  ...["inventaire", "extraire", "fondre", "trier", "verifier", "etats"].map((e) => ["outils/veille.ts", e]),
 ];
+const VEILLE = "outils/veille.ts";
 
 function passage(envoyer: boolean) {
   const etat = lireEtat();
@@ -150,7 +154,9 @@ function passage(envoyer: boolean) {
       if (etat.essais >= ESSAIS_MAX) {
         etat.aFaire = false;
         note(`${erreur}, ${ESSAIS_MAX} fois de suite : arrêt pour ce lot. Relancer à la main : node outils/arrivee.ts --reprendre`);
-        prevenir(`Galerie : ${erreur} trois fois. Les nouveaux posts sont en ligne, mais pas encore classés.`);
+        prevenir(rate[0] === VEILLE
+          ? `Galerie : ${erreur} trois fois. Les nouveaux posts sont classés et en ligne ; la veille IA n'est pas à jour.`
+          : `Galerie : ${erreur} trois fois. Les nouveaux posts sont en ligne, mais pas encore classés.`);
       } else {
         note(`${erreur} (essai ${etat.essais}/${ESSAIS_MAX}) : reprise au prochain passage.`);
         if (etat.derniereErreur !== erreur) prevenir(`Galerie : ${erreur}, nouvel essai dans une heure.`);

@@ -9,7 +9,7 @@
 | Exports programmés (likes, enregistrements) | Perso | Meta, chaque jour | Google Drive de Raphael | Raphael, Google | Tant qu'il ne les efface pas de Drive |
 | Suivi de l'arrivée (exports déjà lus, journal, copie de `posts.json` d'avant le dernier ajout) | Perso | `outils/arrivee.ts` | `donnees/arrivee/` | Raphael | Écrasé à chaque ajout |
 | Inventaire de son Mac (skills, plugins, connecteurs, serveurs MCP, outils installés) | Perso | `outils/veille.ts inventaire` | `donnees/veille/inventaire.json` | Raphael | Refait à chaque inventaire |
-| Veille IA (choses citées par les posts IA, tri pour lui, vérification web, état) | Perso | `outils/veille.ts`, Claude | `donnees/veille/` | Raphael ; **en ligne depuis le 06/12** avec la Galerie (ouverte à tous) | Tant que le projet vit |
+| Veille IA (choses citées par les posts IA, tri pour lui, vérification web, état) | Perso | `outils/veille.ts`, Claude (relancé par l’agent horaire après chaque arrivage) | `donnees/veille/` | Raphael ; **en ligne depuis le 06/12** avec la Galerie (ouverte à tous) | Tant que le projet vit |
 
 - **L'analyse passe par Claude** : le texte et l'auteur des posts sont envoyés à Anthropic au moment du classement. Le reste ne quitte pas le Mac.
 - **Le reste de l'export n'est pas lu** : le lecteur ouvre seulement les fichiers des likes, des enregistrements et des collections, dans le .zip ou dans le dossier que Safari en tire. Les messages privés ne sont jamais ouverts.
