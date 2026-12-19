@@ -13,7 +13,7 @@ const PORT = 4777;
 const ICI = dirname(fileURLToPath(import.meta.url));
 const APERCU = join(ICI, "../outils/apercu");
 // Les données se relisent seules quand elles changent (arrivée automatique) : vérifié au plus toutes les 5 secondes.
-const SOURCES = ["posts.json", "classement/sonnet.jsonl", ...["noms", "sujets", "recettes", "sport"].map((n) => `regroupement/${n}.json`)].map((f) => join(DONNEES, f));
+const SOURCES = ["posts.json", "classement/sonnet.jsonl", "langue/he.jsonl", "langue/fr.jsonl", ...["noms", "sujets", "recettes", "sport"].map((n) => `regroupement/${n}.json`)].map((f) => join(DONNEES, f));
 const dates = () => SOURCES.map((f) => { try { return statSync(f).mtimeMs; } catch { return 0; } }).join(",");
 let { posts, g } = charger(), bib = JSON.stringify(g.bibliotheque()), vues = dates(), regardeA = Date.now();
 function aJour() {
@@ -49,7 +49,7 @@ function essai() {
 const JS = "text/javascript", CSS = "text/css", HTML = "text/html";
 const GALERIE: Record<string, [string, string]> = {
   "/": ["index.html", HTML], "/galerie/style.css": ["style.css", CSS],
-  ...Object.fromEntries(["app", "outils", "couvertures", "photos", "rubans"].map((n) => [`/galerie/${n}.js`, [`${n}.js`, JS]])),
+  ...Object.fromEntries(["app", "outils", "couvertures", "langue", "photos", "rubans"].map((n) => [`/galerie/${n}.js`, [`${n}.js`, JS]])),
 };
 const ESSAI: Record<string, [string, string]> = { "/essai": ["index.html", HTML], "/app.js": ["app.js", JS], "/style.css": ["style.css", CSS] };
 const INSTAGRAM = "https://www.instagram.com", UNSPLASH = "https://images.unsplash.com";

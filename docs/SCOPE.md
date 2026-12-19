@@ -8,6 +8,8 @@
 3. Un post enregistré arrive tout seul sur la plateforme.
 4. Sport (ajouté le 03/12) : un rayon abdos et un rayon anneaux de gymnastique, depuis Instagram et Facebook.
 
+5. Langue (ajouté le 19/12) : un post en hébreu s'affiche entièrement en hébreu ; tout autre post se lit en français, légende traduite si elle est dans une autre langue.
+
 **Dans la v1**
 - Lire l'export officiel : une seule liste, sans doublon, des posts aimés et enregistrés.
 - Classer par thème à partir de ce que l'export contient : auteur, collection, date, et texte s'il y en a.

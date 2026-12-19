@@ -135,8 +135,10 @@ const ETAPES = [
   ["outils/regrouper.ts", "ranger"], ["outils/regrouper.ts", "expliquer"], ["outils/regrouper.ts", "verifier"], // sujets IA touchés
   // La veille IA, après le classement (elle lit les thèmes) : seulement les nouveaux posts IA et les fiches nouvelles. Rien ne s'installe.
   ...["inventaire", "extraire", "fondre", "trier", "verifier", "etats"].map((e) => ["outils/veille.ts", e]),
+  // La langue, en dernier pour ne rien retarder : fiches en hébreu des posts en hébreu, traduction française des autres légendes étrangères.
+  ["outils/langue.ts", "hebreu"], ["outils/langue.ts", "francais"],
 ];
-const VEILLE = "outils/veille.ts";
+const VEILLE = "outils/veille.ts", LANGUE = "outils/langue.ts";
 
 function passage(envoyer: boolean) {
   const etat = lireEtat();
@@ -154,7 +156,9 @@ function passage(envoyer: boolean) {
       if (etat.essais >= ESSAIS_MAX) {
         etat.aFaire = false;
         note(`${erreur}, ${ESSAIS_MAX} fois de suite : arrêt pour ce lot. Relancer à la main : node outils/arrivee.ts --reprendre`);
-        prevenir(rate[0] === VEILLE
+        prevenir(rate[0] === LANGUE
+          ? `Galerie : ${erreur} trois fois. Les nouveaux posts sont classés et en ligne ; certains ne sont pas encore traduits.`
+          : rate[0] === VEILLE
           ? `Galerie : ${erreur} trois fois. Les nouveaux posts sont classés et en ligne ; la veille IA n'est pas à jour.`
           : `Galerie : ${erreur} trois fois. Les nouveaux posts sont en ligne, mais pas encore classés.`);
       } else {

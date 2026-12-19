@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lireFrancais, lireHebreu } from "../outils/langue.ts";
 import { lire, lireFiches, lirePosts } from "../outils/lots.ts";
 import { galerie } from "./donnees.ts";
 
@@ -14,6 +15,7 @@ export function charger() {
     g: galerie({
       posts, fiches: lireFiches(), themes: JSON.parse(readFileSync(join(ICI, "../outils/themes.json"), "utf8")), noms: lire("regroupement/noms.json"),
       sujets: lire("regroupement/sujets.json"), recettes: lire("regroupement/recettes.json"), sport: lire("regroupement/sport.json"),
+      langues: { hebreu: lireHebreu(), francais: lireFrancais() },
     }),
   };
 }

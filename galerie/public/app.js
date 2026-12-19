@@ -1,6 +1,7 @@
 // La Galerie : un mur de couvertures qui se remplit en descendant, et un livre ouvert par fiche. Chaque écran a son adresse.
+import { mots, sens } from "./langue.js";
 import { livrePost, livreRecette, livreSeance, livreSujet, livreVeille, photoDe } from "./couvertures.js";
-import { CATS, ETATS, FAMILLES, GENRES, MOMENTS, SPORT, adresse, allerChercher, apercu, bib, boutonCopier, calme, chemin, chercher, chose, choses, comptes, doubles, h, jour, lienPost, lister, motAMot, pluriel, post, recette, recettes, seance, seances, sujet, sujets, theme, veille } from "./outils.js";
+import { CATS, ETATS, FAMILLES, GENRES, MOMENTS, SPORT, aLire, adresse, allerChercher, apercu, bib, boutonCopier, calme, chemin, chercher, chose, choses, comptes, doubles, h, jour, lienPost, lister, motAMot, pluriel, post, recette, recettes, seance, seances, sujet, sujets, theme, veille } from "./outils.js";
 import { ANNEAUX, credit, photo } from "./photos.js";
 
 const vue = document.getElementById("vue");
@@ -192,9 +193,9 @@ function filtrer() {
 }
 
 /* ---------- Un livre ouvert ---------- */
-const actions = (code) => h("div.actions", {}, lienPost(code), post(code).texte && boutonCopier(post(code).texte, "Copier le texte"));
-const garde = (p) => `${p.enregistre ? "enregistré" : "aimé"} le ${jour(p.date)}`;
-const compteDe = (p) => h("a", { href: adresse("chercher", p.auteur), title: `Tous les posts de @${p.auteur}` }, `@${p.auteur}`);
+const actions = (code) => { const p = post(code), m = mots(p); return h("div.actions", {}, lienPost(code), p.texte && boutonCopier(aLire(p), m.copier, m)); };
+const garde = (p) => { const m = mots(p); return m.garde(p.enregistre, jour(p.date, m.locale)); };
+const compteDe = (p) => h("a", { href: adresse("chercher", p.auteur), title: `Tous les posts de @${p.auteur}`, dir: "ltr" }, `@${p.auteur}`);
 const etagere = (nom, voisins) => voisins.length > 0 && [h("h2", {}, nom), h("div.etagere", {}, voisins.slice(0, 4).map((x) => h("a", { href: x.href }, x.livre())))];
 const enListe = (liens) => liens.flatMap((l, i) => [i > 0 && ", ", l]);
 /** Les voisins qui suivent dans la liste, en boucle : chaque fiche en propose d'autres. */
@@ -262,36 +263,36 @@ function pageChose(f) {
   ] };
 }
 function pageRecette(r) {
-  const p = post(r.code), ph = photoDe(r.code);
-  return { nom: r.titre, livre: livreRecette(r), sous: ph && credit(ph), page: [
-    h("p.grande", {}, CATS[r.cat], ", par ", compteDe(p)), h("p.ligne", {}, r.moments.length > 0 && ["Pour ", enListe(r.moments.map((m) => h("a", { href: adresse("cuisine", m) }, MOMENTS[m]))), ". "], `Post ${garde(p)}.`),
+  const p = post(r.code), ph = photoDe(r.code), m = mots(r);
+  return { nom: r.titre, de: r, livre: livreRecette(r), sous: ph && credit(ph), page: [
+    h("p.grande", {}, m.cats[r.cat], ", ", m.par, compteDe(p)), h("p.ligne", {}, r.moments.length > 0 && [m.pour, enListe(r.moments.map((x) => h("a", { href: adresse("cuisine", x) }, m.moments[x]))), ". "], `${garde(p)}.`),
     actions(r.code), apercu(r.code),
-    !r.ecrit && h("p.savoir", {}, h("strong", {}, "La recette est dans la vidéo ou les images. "), "Le texte du post ne la contient pas."),
-    doubles(r.code) > 0 && h("p.note", {}, "Tu avais gardé cette recette deux fois. Une seule est montrée."),
-    h("h2", {}, "Mot à mot"), motAMot(r.code),
-    etagere(CATS[r.cat], apres(recettes("", r.cat), r).map(deRecette)),
+    !r.ecrit && h("p.savoir", {}, h("strong", {}, m.recetteAilleurs[0]), m.recetteAilleurs[1]),
+    doubles(r.code) > 0 && h("p.note", {}, m.doubleRecette),
+    h("h2", {}, p.traduction ? m.enFrancais : m.motAMot), motAMot(r.code),
+    etagere(m.cats[r.cat], apres(recettes("", r.cat), r).map(deRecette)),
   ] };
 }
 function pageSeance(s) {
-  const p = post(s.code), ph = photoDe(s.code), rayon = s.rayons.includes("abdos") ? "abdos" : s.rayons.length ? "anneaux" : "autres";
-  return { nom: s.titre, livre: livreSeance(s), sous: ph && credit(ph), page: [
-    h("p.grande", {}, rayon === "anneaux" ? "Exercices" : SPORT[rayon], ", par ", compteDe(p)), h("p.ligne", {}, `Post ${garde(p)}.`),
+  const p = post(s.code), ph = photoDe(s.code), rayon = s.rayons.includes("abdos") ? "abdos" : s.rayons.length ? "anneaux" : "autres", m = mots(s);
+  return { nom: s.titre, de: s, livre: livreSeance(s), sous: ph && credit(ph), page: [
+    h("p.grande", {}, rayon === "anneaux" ? m.exercices : m.sport[rayon], ", ", m.par, compteDe(p)), h("p.ligne", {}, `${garde(p)}.`),
     actions(s.code), apercu(s.code),
-    s.rayons.includes("anneaux-possible") && h("p.savoir", {}, h("strong", {}, "Faisable aux anneaux. "), "Ce post ne montre pas d’anneaux, mais ses exercices peuvent s’y faire."),
-    !s.ecrit && h("p.savoir", {}, h("strong", {}, "Les exercices sont dans la vidéo. "), "Le texte du post ne les donne pas."),
-    doubles(s.code) > 0 && h("p.note", {}, "Tu avais gardé cette séance deux fois. Une seule est montrée."),
-    h("h2", {}, "Mot à mot"), motAMot(s.code),
-    etagere("Dans le même rayon", apres(seances(rayon === "anneaux" ? "anneaux-possible" : rayon), s).map(deSeance)),
+    s.rayons.includes("anneaux-possible") && h("p.savoir", {}, h("strong", {}, m.faisable[0]), m.faisable[1]),
+    !s.ecrit && h("p.savoir", {}, h("strong", {}, m.exercicesAilleurs[0]), m.exercicesAilleurs[1]),
+    doubles(s.code) > 0 && h("p.note", {}, m.doubleSeance),
+    h("h2", {}, p.traduction ? m.enFrancais : m.motAMot), motAMot(s.code),
+    etagere(m.memeRayon, apres(seances(rayon === "anneaux" ? "anneaux-possible" : rayon), s).map(deSeance)),
   ] };
 }
 function pagePost(p) {
-  const t = theme(p.theme), pages = p.pages.map(sujet);
-  return { nom: p.resume ?? `Post de @${p.auteur}`, livre: livrePost(p), page: [
-    h("p.grande", {}, "Par ", compteDe(p)), h("p.ligne", {}, `Post ${garde(p)}`, t && [", dans ", h("a", { href: adresse("theme", p.theme) }, t.nom)], "."),
-    pages.length > 0 && h("p.savoir", {}, h("strong", {}, "Déjà expliqué avec d’autres posts : "), enListe(pages.map((s) => h("a", { href: adresse("sujet", s.id) }, s.nom))), "."),
+  const t = theme(p.theme), pages = p.pages.map(sujet), m = mots(p);
+  return { nom: p.resume ?? m.postDe(p.auteur), de: p, livre: livrePost(p), page: [
+    h("p.grande", {}, m.Par, compteDe(p)), h("p.ligne", {}, garde(p), t && [m.dansTheme, h("a", { href: adresse("theme", p.theme) }, m.themes[p.theme] ?? t.nom)], "."),
+    pages.length > 0 && h("p.savoir", {}, h("strong", {}, m.dejaExplique), enListe(pages.map((s) => h("a", { href: adresse("sujet", s.id), dir: "auto" }, s.nom))), "."),
     actions(p.code), apercu(p.code),
-    p.outil && h("p.ligne", {}, h("a", { href: adresse("theme", p.theme, p.outil) }, `Tous tes posts sur ${p.outil}`)),
-    h("h2", {}, "Mot à mot"), motAMot(p.code),
+    p.outil && h("p.ligne", {}, h("a", { href: adresse("theme", p.theme, p.outil) }, m.tousSur(p.outil))),
+    h("h2", {}, p.traduction ? m.enFrancais : m.motAMot), motAMot(p.code),
   ] };
 }
 /** Rend la fiche d'une adresse, ou null si l'adresse parle du mur. */
@@ -315,7 +316,7 @@ async function naviguer() {
   const cle = f ? `${morceaux[0]}-${morceaux[1]}` : dernierLivre;
   const dessiner = () => {
     if (f) {
-      vue.replaceChildren(h("article.ouvert", {}, h("div.gauche", {}, h("a.retour", { href: dernierePage }, "Retour au mur"), f.livre, f.sous), h("div.page", {}, h("h1.cache", {}, f.nom), f.page)));
+      vue.replaceChildren(h("article.ouvert", sens(f.de), h("div.gauche", {}, h("a.retour", { href: dernierePage }, mots(f.de).retour), f.livre, f.sous), h("div.page", {}, h("h1.cache", {}, f.nom), f.page)));
       document.title = `${f.nom}, Galerie`;
       scrollTo(0, 0);
       return;
