@@ -16,10 +16,10 @@ Adresse : http://localhost:4777 (la page de l'essai passe à `/essai`, les maque
 
 La séance du coach : `/api/coach.json` (404 tant que `donnees/coach/seance.json` n'existe pas).
 
-**Coach de sport (19/12/2026)** : `node outils/coach.ts seance [--minutes 30] [--envie "abdos"] [--materiel tapis,anneaux,chaise]`.
+**Coach de sport (19/12/2026)** : `node outils/coach.ts seance [--minutes 30] [--envie "abdos"] [--materiel tapis,anneaux,halteres]`.
 - Écrit `donnees/regroupement/exercices.jsonl` (exercices relevés dans les légendes, avec l'extrait qui le prouve), `donnees/coach/seance.json` (la dernière, celle que la page montre) et `donnees/coach/seances.jsonl` (toutes, pour varier).
 - Le code vérifie chaque séance (`verifier`) : 45 minutes au plus tout compris, exercices pris dans les posts, mouvement hors posts seulement à l'échauffement et aux étirements et toujours marqué, matériel disponible.
-- Matériel supposé chez Raphael tant qu'il ne dit pas autre chose : tapis, anneaux, chaise.
+- Matériel de Raphael (dit le 19/12/2026) : tapis, anneaux, deux haltères de 5 kg.
 - La page s'ouvre sur `galerie/public/coach.js`. Un post en hébreu garde ses noms d'exercices en hébreu.
 - L'agent de l'heure (`arrivee.ts`) ne compose pas de séance : `coach.ts seance` relève lui-même les nouveaux posts de sport avant de composer.
 
