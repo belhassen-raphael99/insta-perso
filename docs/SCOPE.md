@@ -8,6 +8,8 @@
 3. Un post enregistré arrive tout seul sur la plateforme.
 4. Sport (ajouté le 03/12) : un rayon abdos et un rayon anneaux de gymnastique, depuis Instagram et Facebook.
 
+5. Coach de sport (ajouté le 19/12) : des séances faites des exercices de ses posts de sport, chez lui, 45 minutes au plus échauffement et étirements compris. Chaque exercice renvoie à son post ; ce qui ne vient d'aucun post est signalé.
+
 **Dans la v1**
 - Lire l'export officiel : une seule liste, sans doublon, des posts aimés et enregistrés.
 - Classer par thème à partir de ce que l'export contient : auteur, collection, date, et texte s'il y en a.

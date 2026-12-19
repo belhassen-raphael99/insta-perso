@@ -10,7 +10,18 @@ Adresse : http://localhost:4777 (la page de l'essai passe à `/essai`, les maque
 - `#/themes` les 21 thèmes avec leur nombre · `#/theme/<cle>/<outil>` tous les posts d'un thème · `#/derniers` · `#/chercher/<mots>`
 - fiches : `#/sujet/<id>` · `#/recette/<code>` · `#/seance/<code>` · `#/post/<code>`
 
+- coach : `#/coach` la dernière séance du coach (lien dans le rayon Sport, absent tant qu'aucune séance n'existe)
+
 **Données envoyées** : `/api/bibliotheque.json` (sujets, recettes, sport, compte des thèmes, et les posts qu'ils citent) ; les autres posts par pages de 60 : `/api/posts.json?theme=&outil=&page=`, `/api/recherche.json?q=&page=`, `/api/post.json?code=`.
+
+La séance du coach : `/api/coach.json` (404 tant que `donnees/coach/seance.json` n'existe pas).
+
+**Coach de sport (19/12/2026)** : `node outils/coach.ts seance [--minutes 30] [--envie "abdos"] [--materiel tapis,anneaux,chaise]`.
+- Écrit `donnees/regroupement/exercices.jsonl` (exercices relevés dans les légendes, avec l'extrait qui le prouve), `donnees/coach/seance.json` (la dernière, celle que la page montre) et `donnees/coach/seances.jsonl` (toutes, pour varier).
+- Le code vérifie chaque séance (`verifier`) : 45 minutes au plus tout compris, exercices pris dans les posts, mouvement hors posts seulement à l'échauffement et aux étirements et toujours marqué, matériel disponible.
+- Matériel supposé chez Raphael tant qu'il ne dit pas autre chose : tapis, anneaux, chaise.
+- La page s'ouvre sur `galerie/public/coach.js`. Un post en hébreu garde ses noms d'exercices en hébreu.
+- L'agent de l'heure (`arrivee.ts`) ne compose pas de séance : `coach.ts seance` relève lui-même les nouveaux posts de sport avant de composer.
 
 **Règles d'affichage**
 - Un post sans texte : « Pas de texte dans l'export », jamais un résumé deviné.

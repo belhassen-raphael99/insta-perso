@@ -68,6 +68,16 @@ When there is nothing new, it stops right away. It makes no Claude call and depl
 The hourly agent runs these steps after each new export. Each step only handles what it has not done yet: new AI posts, new names, new cards. With nothing new, it makes no Claude call. Installing a tool never makes an existing card move to *already have* on its own: that needs a new sort.
 None of these steps installs anything. Installing a tool is a separate decision, made one tool at a time, after reading its code. The cards go online with the gallery, which anyone with the link can open (it is not indexed). The full inventory of the Mac and the personal profile do not: a card only names the installed tool it matches or is close to.
 
+### Sport coach
+
+`outils/coach.ts` builds a home workout from the saved sport posts.
+
+1. **Exercises.** Claude lists the exercises each caption names, with a word-for-word quote. The code throws away any exercise whose quote is not in the caption. A Hebrew post keeps its exercise names in Hebrew; the rest is written in French.
+2. **Session.** Claude picks exercises by number from that list. The code takes the name and the post from the list, never from the answer. A post whose exercises are only in the video is offered whole, "to follow in the video".
+3. **Checks made by the code, not by the prompt.** The session lasts 45 minutes at most, warm-up and stretching included (sum of the blocks). The main part only holds exercises from posts. A warm-up or a stretch that comes from no post is allowed, and always shown as "outside your posts". No exercise needs equipment that is not at home. A refused session is asked again with its faults; after three refusals nothing is written.
+
+The latest session shows in the Sport shelf of the gallery, each exercise with the post it comes from.
+
 ## Rules the project follows
 
 - **No scraping.** Instagram's `robots.txt` forbids automated collection. The only data source is the export that the account owner requests from Instagram. Nothing in this repository visits instagram.com.
@@ -84,8 +94,9 @@ npm run lire -- ~/Downloads/instagram-export.zip   # read the export → donnees
 node outils/classer.ts --modele sonnet             # classify (needs the Claude Code CLI, logged in)
 node outils/regrouper.ts noms                      # then: sujets, encore, ranger, expliquer, verifier
 node outils/rayons.ts recettes                     # and: sport
+node outils/coach.ts seance                        # a workout from the sport posts, 45 minutes at most
 npm start                                          # the gallery on http://localhost:4777
-npm test                                           # 43 tests, node:test
+npm test                                           # 54 tests, node:test
 ```
 
 On a Mac, double-clicking `Ouvrir la Galerie.command` starts the server and opens the page.
