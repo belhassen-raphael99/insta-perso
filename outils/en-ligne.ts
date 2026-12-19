@@ -36,6 +36,9 @@ ecrire("donnees/posts.json", JSON.stringify(g.prets));
 // La veille IA, si elle a été préparée (outils/veille.ts). L'inventaire complet du Mac, lui, reste ici.
 const VEILLE = join(DONNEES, "veille/veille.json");
 if (existsSync(VEILLE)) cpSync(VEILLE, join(DOSSIER, "donnees/veille.json"));
+// La dernière séance du coach, si elle existe (outils/coach.ts).
+const COACH = join(DONNEES, "coach/seance.json");
+if (existsSync(COACH)) cpSync(COACH, join(DOSSIER, "donnees/coach.json"));
 
 // Mêmes règles de sécurité qu'en local, et rien d'indexé par les moteurs de recherche.
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: https://images.unsplash.com; "
@@ -44,7 +47,7 @@ ecrire("vercel.json", JSON.stringify({
   $schema: "https://openapi.vercel.sh/vercel.json",
   framework: null, buildCommand: "", installCommand: "", outputDirectory: "public",
   functions: { "api/galerie.js": { includeFiles: "{donnees,lib}/**", memory: 1024 } },
-  rewrites: [{ source: "/api/:route(bibliotheque|posts|recherche|post|veille).json", destination: "/api/galerie?route=:route" }],
+  rewrites: [{ source: "/api/:route(bibliotheque|posts|recherche|post|veille|coach).json", destination: "/api/galerie?route=:route" }],
   headers: [{
     source: "/(.*)",
     headers: [

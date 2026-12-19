@@ -36,6 +36,9 @@ function lireVeille() {
   } catch { return null; }
 }
 
+// La dernière séance du coach (outils/coach.ts). Absente tant qu'aucune n'a été composée.
+const COACH = join(DONNEES, "coach/seance.json");
+
 /** Les lots déjà classés de l'essai. Un lot en cours d'écriture est ignoré jusqu'à la lecture suivante. */
 function essai() {
   const dossier = join(DONNEES, "essai");
@@ -49,7 +52,7 @@ function essai() {
 const JS = "text/javascript", CSS = "text/css", HTML = "text/html";
 const GALERIE: Record<string, [string, string]> = {
   "/": ["index.html", HTML], "/galerie/style.css": ["style.css", CSS],
-  ...Object.fromEntries(["app", "outils", "couvertures", "photos", "rubans"].map((n) => [`/galerie/${n}.js`, [`${n}.js`, JS]])),
+  ...Object.fromEntries(["app", "outils", "couvertures", "photos", "rubans", "coach"].map((n) => [`/galerie/${n}.js`, [`${n}.js`, JS]])),
 };
 const ESSAI: Record<string, [string, string]> = { "/essai": ["index.html", HTML], "/app.js": ["app.js", JS], "/style.css": ["style.css", CSS] };
 const INSTAGRAM = "https://www.instagram.com", UNSPLASH = "https://images.unsplash.com";
@@ -79,6 +82,7 @@ createServer((requete, reponse) => {
     const v = lireVeille(), corps = v && (q("id") ? v.fiche(q("id")) : v.liste);
     return corps ? void json(corps) : void reponse.writeHead(404).end();
   }
+  if (chemin === "/api/coach.json") { try { return void json(readFileSync(COACH, "utf8")); } catch { return void reponse.writeHead(404).end(); } }
   if (chemin === "/essai.json") return void json(essai());
   if (chemin === "/maquettes/donnees.json") return void json(bibliotheque(posts));
   if (chemin === "/maquettes/recherche.json") return void json(chercher(posts, q("q")));

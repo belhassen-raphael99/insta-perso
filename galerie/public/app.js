@@ -2,6 +2,7 @@
 import { livrePost, livreRecette, livreSeance, livreSujet, livreVeille, photoDe } from "./couvertures.js";
 import { CATS, ETATS, FAMILLES, GENRES, MOMENTS, SPORT, adresse, allerChercher, apercu, bib, boutonCopier, calme, chemin, chercher, chose, choses, comptes, doubles, h, jour, lienPost, lister, motAMot, pluriel, post, recette, recettes, seance, seances, sujet, sujets, theme, veille } from "./outils.js";
 import { ANNEAUX, credit, photo } from "./photos.js";
+import { pageCoach, seanceCoach } from "./coach.js";
 
 const vue = document.getElementById("vue");
 
@@ -64,7 +65,7 @@ function ecran([type = "tout", a = "", b = ""]) {
     };
   }
   if (type === "sport") {
-    const k = SPORT[a] ? a : "", rangs = [[lien("Tout", adresse("sport"), !k, seances().length), ...Object.entries(SPORT).map(([x, nom]) => lien(nom, adresse("sport", x), x === k, seances(x).length))]];
+    const k = SPORT[a] ? a : "", rangs = [[lien("Tout", adresse("sport"), !k, seances().length), ...Object.entries(SPORT).map(([x, nom]) => lien(nom, adresse("sport", x), x === k, seances(x).length)), seanceCoach && lien("Séance du coach", adresse("coach"))]];
     if (k !== "anneaux") return { rayon: "sport", titre: k ? SPORT[k] : RAYONS.sport, rangs, liste: (k ? seances(k) : [...seances("abdos"), ...seances().filter((s) => !s.rayons.includes("abdos"))]).map(deSeance) };
     const vraies = seances("anneaux"), possibles = seances("anneaux-possible");
     return {
@@ -300,6 +301,7 @@ async function fiche([type, id]) {
   if (type === "recette") return recette(id) && pageRecette(recette(id));
   if (type === "seance") return seance(id) && pageSeance(seance(id));
   if (type === "chose") { const f = await chose(id ?? "").catch(() => undefined); return f && pageChose(f); }
+  if (type === "coach") return seanceCoach && pageCoach();
   if (type === "post") { const p = post(id) ?? (await allerChercher(id ?? "")); return p && pagePost(p); }
   return null;
 }

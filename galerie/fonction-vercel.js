@@ -9,6 +9,8 @@ const bibliotheque = lireDonnees("bibliotheque.json");
 const g = servir(JSON.parse(lireDonnees("posts.json")));
 // La veille IA n'est envoyée que si elle a été préparée sur le Mac.
 const veille = (() => { try { return servirVeille(JSON.parse(lireDonnees("veille.json")), g.post); } catch { return null; } })();
+// La séance du coach aussi (outils/coach.ts).
+const coach = (() => { try { return lireDonnees("coach.json"); } catch { return null; } })();
 
 // Les données ne changent qu'à la mise en ligne suivante, qui vide ce cache.
 const repondre = (corps, statut = 200) => new Response(corps, {
@@ -32,5 +34,6 @@ export function GET(requete) {
     const corps = veille && (q("id") ? veille.fiche(q("id")) : veille.liste);
     return corps ? repondre(corps) : new Response(null, { status: 404 });
   }
+  if (route === "coach" && coach) return repondre(coach);
   return new Response(null, { status: 404 });
 }
