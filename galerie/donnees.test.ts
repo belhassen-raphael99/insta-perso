@@ -67,3 +67,24 @@ test("la veille : la liste sans les extraits, une fiche avec ses posts connus, u
   assert.deepEqual(JSON.parse(v.fiche("n8n")!), { fiche: { id: "n8n", posts: ["a", "z"], quoi: [{ code: "a", texte: "x" }] }, cartes: [{ code: "a" }] });
   assert.equal(v.fiche("inconnue"), null);
 });
+
+test("un post en hébreu a sa fiche en hébreu, un post étranger sa traduction française, et les deux se retrouvent dans les deux langues", () => {
+  const he = post("he", { texte: "חלה רכה לשבת עם כל הכמויות" }), en = post("en", { texte: "Ten minute core workout" }), fr = post("fr", { texte: "Gâteau au chocolat" });
+  const g = monter([he, en, fr], {
+    fiches: [fiche("he", { resume: "Halla moelleuse" }), fiche("en", { resume: "Gainage" }), fiche("fr")],
+    recettes: [{ code: "he", cat: "pain", moments: ["s"], titre: "Halla moelleuse", ecrit: true }, { code: "fr", cat: "sucre", moments: ["q"], titre: "Gâteau", ecrit: true }],
+    langues: { hebreu: new Map([["he", { code: "he", resume: "חלה רכה עם כמויות", titre: "חלה רכה" }]]), francais: new Map([["en", "Gainage de dix minutes"], ["he", "ne sert pas"]]) },
+  });
+  assert.deepEqual([g.post("he")!.langue, g.post("he")!.resume, g.post("he")!.traduction], ["he", "חלה רכה עם כמויות", null]);
+  assert.deepEqual([g.post("en")!.langue, g.post("en")!.resume, g.post("en")!.traduction], ["fr", "Gainage", "Gainage de dix minutes"]);
+  assert.deepEqual([g.post("fr")!.langue, g.post("fr")!.traduction], ["fr", null]);
+  assert.deepEqual(g.bibliotheque().recettes.map((r) => [r.titre, (r as { titreFr?: string }).titreFr, r.langue]), [["חלה רכה", "Halla moelleuse", "he"], ["Gâteau", undefined, "fr"]]);
+  assert.deepEqual(g.chercher("halla moelleuse").posts.map((p) => p.code), ["he"]);
+  assert.deepEqual(g.chercher("כמויות").posts.map((p) => p.code), ["he"]);
+  assert.deepEqual(g.chercher("gainage minutes").posts.map((p) => p.code), ["en"]);
+});
+
+test("tant que la fiche hébreu n'est pas écrite, le post en hébreu garde son résumé français", () => {
+  const p = monter([post("he", { texte: "חלה רכה לשבת" })], { fiches: [fiche("he", { resume: "Halla" })] }).post("he")!;
+  assert.deepEqual([p.langue, p.resume], ["he", "Halla"]);
+});

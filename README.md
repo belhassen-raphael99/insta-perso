@@ -8,7 +8,7 @@ Over the years I liked or saved 7,668 Instagram posts: AI and coding tips, recip
 
 ![The Galerie: a wall of book covers, one per AI topic, recipe or workout](docs/galerie.jpg)
 
-The interface is in French, because I am its only user. The posts themselves are in French, Hebrew and English.
+The posts are in French, Hebrew and English. A post in Hebrew is shown in Hebrew, right to left: its summary, its title and every label of its page. Every other post is read in French: a caption in English (or any other language) comes with its French translation, and the original text stays one click away. The shelves, the AI topic pages and the AI watch mix posts of several languages, so they stay in French.
 
 ## What you can do in it
 
@@ -37,6 +37,9 @@ outils/regrouper.ts ──── merges tool names, finds topics shared by sever
 outils/rayons.ts         writes one explanation per topic, checks it against the captions;
         │                 builds the recipe and sport shelves → donnees/regroupement/*.json
         ▼
+outils/langue.ts ─────── Hebrew posts get a Hebrew summary and title; other foreign captions get a French translation
+        │                 → donnees/langue/he.jsonl, fr.jsonl
+        ▼
 galerie/ ─────────────── the gallery: a local server on the Mac, or the same answers on Vercel
 ```
 
@@ -53,6 +56,7 @@ When there is nothing new, it stops right away. It makes no Claude call and depl
 
 - **Classification.** Claude runs through the Claude Code CLI with every tool, connector and setting switched off, in an empty folder (`outils/claude.ts`). Captions are written by strangers, so they are treated as data, never as instructions. It handles 40 posts per call, 3 calls at a time, and can resume after an interruption. On a 200-post test, Sonnet matched the reference theme 179 times out of 200, against 165 for Haiku, and it was faster.
 - **Grouping.** A topic must be one precise thing seen in several accounts, never "Claude Code" as a whole. A second pass re-read every topic page against the original captions: 71 of 110 were already right, and the rest were rewritten.
+- **Language.** A post is Hebrew when at least a third of the letters of its caption are Hebrew (hashtags, accounts and links aside). `outils/langue.ts hebreu` writes its summary and title in Hebrew. `outils/langue.ts francais` translates the captions that are neither Hebrew nor French. A translation that looks cut, summarized or in the wrong language is thrown away and asked again. The page says the translation was written by Claude from the caption only.
 - **Gallery.** It is plain HTML, CSS and JavaScript with no framework. It shows a masonry wall that loads as you scroll, and a cover slides into place when you open it (View Transitions). It works with the keyboard (`/` to search, `Esc` to go back) and down to phone width.
 
 ### AI watch
@@ -84,8 +88,9 @@ npm run lire -- ~/Downloads/instagram-export.zip   # read the export → donnees
 node outils/classer.ts --modele sonnet             # classify (needs the Claude Code CLI, logged in)
 node outils/regrouper.ts noms                      # then: sujets, encore, ranger, expliquer, verifier
 node outils/rayons.ts recettes                     # and: sport
+node outils/langue.ts hebreu                       # and: francais (--limite 500 to go in slices)
 npm start                                          # the gallery on http://localhost:4777
-npm test                                           # 43 tests, node:test
+npm test                                           # 48 tests, node:test
 ```
 
 On a Mac, double-clicking `Ouvrir la Galerie.command` starts the server and opens the page.
@@ -118,6 +123,7 @@ docs/       scope, data map, gallery addresses
 ## Status
 
 - Done: export reader, classification of all 7,557 captions, 102 AI topic pages, recipe and sport shelves, gallery, deployment, automatic arrival of new posts, and the AI watch, which the hourly agent keeps up to date.
+- Written, not run on the real posts yet: the language step (Hebrew pages for Hebrew posts, French translation for the rest). It was checked with simulated posts only.
 - Waiting: the first real scheduled export. It has been tested with the manual export and with simulated new posts, but not yet with a file sent by Instagram.
 - Next: the rings shelf is empty. None of my Instagram posts shows ring exercises, so it will be filled from my Facebook saved items once I have that export.
 

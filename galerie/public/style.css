@@ -106,7 +106,8 @@ input::-webkit-search-cancel-button { display: none; }
 .gauche { position: sticky; top: 34px; display: grid; gap: 20px; justify-items: start; }
 .gauche .livre { width: min(100%, calc((100vh - 150px) / 1.42)); }
 .retour { padding: 4px 0; }
-.retour::before { content: "‹"; margin-right: 9px; }
+.retour::before { content: "‹"; margin-inline-end: 9px; }
+[dir="rtl"] .retour::before { content: "›"; }
 .retour, .credit { color: var(--doux); }
 .retour:hover, .credit:hover { color: var(--encre); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .credit { font-size: 15px; }
@@ -119,15 +120,17 @@ input::-webkit-search-cancel-button { display: none; }
 .page p a:hover { text-decoration-color: currentcolor; }
 .page .texte { font-size: 21px; line-height: 1.52; max-width: 36em; }
 .note { color: var(--doux); font-size: 16px; }
-.savoir { padding-left: 18px; border-left: 2px solid var(--encre); }
+.savoir { padding-inline-start: 18px; border-inline-start: 2px solid var(--encre); }
 .savoir strong, summary strong { font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px 26px; }
 .lien-post, .copier, .voir { border-bottom: 1px solid rgb(31 38 34 / .5); padding: 4px 0; }
 .lien-post:hover, .copier:hover, .voir:hover { border-color: var(--encre); }
-.lecture { display: inline-block; border-left: 9px solid; border-block: 6px solid transparent; margin-right: 9px; }
+.lecture { display: inline-block; border-inline-start: 9px solid; border-block: 6px solid transparent; margin-inline-end: 9px; }
 .apercu { width: 100%; }
 .apercu iframe { width: min(100%, 420px); height: 600px; border: 0; background: #fff; border-radius: 4px; }
 .mot-a-mot { font-size: 20px; line-height: 1.62; width: 100%; max-width: 62ch; overflow-wrap: anywhere; }
+.origine { width: 100%; max-width: 62ch; border-block: 1px solid var(--fil); }
+.origine .mot-a-mot { font-size: 17px; color: var(--doux); padding-bottom: 18px; }
 .sources { width: 100%; }
 .sources details { border-top: 1px solid var(--fil); }
 summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 1px 18px; padding: 14px 0; }

@@ -1,5 +1,6 @@
 // Les couvertures du mur. Un sujet IA = des rubans ; un plat ou une séance = une photo d'ambiance ou des lettres ; un post = son résumé.
-import { GENRES, bib, comptes, debut, h, jour, pluriel, post } from "./outils.js";
+import { mots, sens } from "./langue.js";
+import { GENRES, aLire, bib, comptes, debut, h, jour, pluriel, post } from "./outils.js";
 import { distribuer, photo } from "./photos.js";
 import { rubans, teintes } from "./rubans.js";
 
@@ -21,20 +22,20 @@ export function livreSujet(s) {
 function livreFiche(f, couleurs, sous) {
   const n = nombre(f.code), p = photoDe(f.code), [papier, encre] = couleurs[(n >>> 4) % couleurs.length];
   const modele = p ? ["pleine", "fenetre", "bande", "ronde"][n % 4] : ["lettres", "lettres.haute"][n % 2];
-  return h(`div.livre.plat.${modele}`, { vars: { "--papier": papier, "--encre": encre } },
+  return h(`div.livre.plat.${modele}`, { ...sens(f), vars: { "--papier": papier, "--encre": encre } },
     p && h("div.image", {}, photo(p, { h: { bande: 420, ronde: 560 }[modele] ?? 720 })),
-    h("div.mots", {}, h("strong", {}, f.titre), h("small", {}, sous.map((x) => h("span", {}, x)))));
+    h("div.mots", {}, h("strong", {}, f.titre), h("small", {}, sous.map((x) => h("span", { dir: "auto" }, x)))));
 }
 export const livreRecette = (r) => livreFiche(r, CUISINE, [`@${post(r.code).auteur}`]);
-export const livreSeance = (s) => livreFiche(s, SPORT, [s.rayons.includes("anneaux-possible") && "Faisable aux anneaux", `@${post(s.code).auteur}`].filter(Boolean));
+export const livreSeance = (s) => livreFiche(s, SPORT, [s.rayons.includes("anneaux-possible") && mots(s).faisableCourt, `@${post(s.code).auteur}`].filter(Boolean));
 
 /** Un post seul. Sa couleur dit de quoi il parle : même outil, même teinte ; sans outil, la teinte du thème. */
 export function livrePost(p) {
-  const bas = h("small", {}, p.outil && h("span", {}, p.outil), h("span", {}, `@${p.auteur}, ${jour(p.date)}`));
-  if (!p.texte) return h("div.livre.mot", {}, h("p", {}, "Pas de texte dans l’export."), bas);
-  if (!p.resume) return h("div.livre.mot", {}, h("p", { dir: "auto" }, debut(p.texte)), bas);
+  const m = mots(p), bas = h("small", {}, p.outil && h("span", { dir: "auto" }, p.outil), h("span", { dir: "auto" }, `@${p.auteur}, ${jour(p.date, m.locale)}`));
+  if (!p.texte) return h("div.livre.mot", sens(p), h("p", {}, m.pasDeTexteCourt), bas);
+  if (!p.resume) return h("div.livre.mot", sens(p), h("p", { dir: "auto" }, debut(aLire(p))), bas);
   const teinte = TEINTES[(p.outil ? nombre(p.outil) : bib.themes.findIndex((t) => t.cle === p.theme) * 5) % TEINTES.length];
-  return h(`div.livre.resume.${["pale", "moyen", "pale", "fonce"][nombre(p.code) % 4]}`, { vars: { "--t": teinte } }, h("strong", {}, p.resume), bas);
+  return h(`div.livre.resume.${["pale", "moyen", "pale", "fonce"][nombre(p.code) % 4]}`, { ...sens(p), vars: { "--t": teinte } }, h("strong", {}, p.resume), bas);
 }
 
 /** Une chose de la veille : sa teinte dit son genre (toutes les skills se ressemblent), sa ligne dit à quoi elle sert. */

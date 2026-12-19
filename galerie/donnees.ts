@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Fiche } from "../outils/classer.ts";
+import { langueDe, type EnHebreu, type Langue } from "../outils/langue.ts";
 import type { Post } from "../outils/lire-export.ts";
 import { quand } from "../outils/lots.ts";
 import { plat, servir } from "./servir.js";
@@ -15,22 +16,34 @@ export type Sujet = {
 };
 export type Recette = { code: string; cat: string; moments: string[]; titre: string; ecrit: boolean; double?: string };
 export type Seance = { code: string; titre: string; rayons: string[]; ecrit: boolean; double?: string };
+/** Ce qu'écrit outils/langue.ts : les fiches en hébreu des posts en hébreu, et la traduction française des autres légendes étrangères. */
+export type Langues = { hebreu: Map<string, EnHebreu>; francais: Map<string, string> };
 export type Sources = {
   posts: Map<string, Post>; fiches: Fiche[]; noms: Record<string, string>; themes: Record<string, string[]>;
-  sujets: Sujet[]; recettes: Recette[]; sport: Seance[];
+  sujets: Sujet[]; recettes: Recette[]; sport: Seance[]; langues?: Langues;
 };
-type Entree = { p: Post; date: string; theme: string; outil: string | null; resume: string | null; foin: string };
+type Entree = { p: Post; date: string; theme: string; outil: string | null; resume: string | null; langue: Langue; traduction: string | null; foin: string };
 
 const SKILLS = join(homedir(), ".claude/skills");
 
-export function galerie({ posts, fiches, noms, themes, sujets, recettes, sport }: Sources) {
+export function galerie({ posts, fiches, noms, themes, sujets, langues, ...rayons }: Sources) {
+  const hebreu = langues?.hebreu ?? new Map<string, EnHebreu>(), francais = langues?.francais ?? new Map<string, string>();
+  const langue = (code: string) => langueDe(posts.get(code)?.texte);
+  // Une recette ou une séance tirée d'un post en hébreu porte son titre hébreu ; le titre français reste pour la recherche.
+  const dansSaLangue = <T extends { code: string; titre: string }>(x: T) => {
+    const l = langue(x.code), he = l === "he" ? hebreu.get(x.code)?.titre : null;
+    return he ? { ...x, titre: he, titreFr: x.titre, langue: l } : { ...x, langue: l };
+  };
+  const recettes = rayons.recettes.map(dansSaLangue), sport = rayons.sport.map(dansSaLangue);
   const cle = new Map(Object.entries(themes).map(([k, [nom]]) => [nom, k]));
   const fiche = new Map(fiches.map((f) => [f.code, f]));
   const entrees: Entree[] = [...posts.values()].map((p) => {
     const f = fiche.get(p.code), outil = f?.sujet ? noms[f.sujet] ?? f.sujet : null;
+    // Post en hébreu : son résumé hébreu dès qu'il est écrit (sinon le français, en attendant). Autre langue : sa traduction française.
+    const l = langueDe(p.texte), he = l === "he" ? hebreu.get(p.code) : undefined, traduction = l === "fr" ? francais.get(p.code) ?? null : null;
     return {
-      p, date: quand(p), outil, resume: f?.resume ?? null, theme: (f && cle.get(f.theme)) ?? "vide",
-      foin: plat([p.texte, p.auteur, p.nomAuteur, p.collections.join(" "), f?.resume, f?.motsCles.join(" "), outil].filter(Boolean).join(" \n ")),
+      p, date: quand(p), outil, resume: he ? he.resume : f?.resume ?? null, theme: (f && cle.get(f.theme)) ?? "vide", langue: l, traduction,
+      foin: plat([p.texte, traduction, p.auteur, p.nomAuteur, p.collections.join(" "), f?.resume, he?.resume, he?.titre, f?.motsCles.join(" "), outil].filter(Boolean).join(" \n ")),
     };
   }).sort((a, b) => b.date.localeCompare(a.date));
   const parCode = new Map(entrees.map((e) => [e.p.code, e]));
@@ -40,8 +53,8 @@ export function galerie({ posts, fiches, noms, themes, sujets, recettes, sport }
   for (const s of sujets) for (const [code] of s.sources) pages.set(code, [...(pages.get(code) ?? []), s.id]);
   const plats = new Set(recettes.map((r) => r.code)), seances = new Set(sport.map((s) => s.code));
 
-  const carte = ({ p, date, theme, outil, resume }: Entree) => ({
-    code: p.code, auteur: p.auteur, date, texte: p.texte ?? "", lien: p.lien, type: p.type, enregistre: p.enregistre, theme, outil, resume,
+  const carte = ({ p, date, theme, outil, resume, langue, traduction }: Entree) => ({
+    code: p.code, auteur: p.auteur, date, texte: p.texte ?? "", lien: p.lien, type: p.type, enregistre: p.enregistre, theme, outil, resume, langue, traduction,
     pages: pages.get(p.code) ?? [], recette: plats.has(p.code), seance: seances.has(p.code),
   });
   const compter = (liste: (string | null)[]) => {
